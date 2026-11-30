@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Red Lens | ألعاب أبو داحم</title>
-<meta name="description" content="ألعاب أبو داحم: الخيميائي، توب 10، RANK S، تحدي الديوانية، درب الحروف ومسدس الروليت. كلها مجانية وتنزل من لانشر Red Lens.">
+<meta name="description" content="ألعاب أبو داحم: الخيميائي، توب 10، ديوانية الورق، RANK S، تحدي الديوانية، درب الحروف ومسدس الروليت. كلها مجانية وتنزل من لانشر Red Lens.">
 <meta property="og:title" content="Red Lens | ألعاب أبو داحم">
-<meta property="og:description" content="كل لعبة بدأت بفكرة. ست ألعاب مجانية للكمبيوتر في لانشر واحد.">
+<meta property="og:description" content="كل لعبة بدأت بفكرة. سبع ألعاب مجانية للكمبيوتر في لانشر واحد.">
 <meta property="og:image" content="assets/shots/alchemist.webp">
 <meta name="theme-color" content="#08080c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -288,7 +288,7 @@ function blip(freq, len, type = 'sine', vol = .05) {
 // counts: launcher installs come from GitHub's download numbers, browser plays from a small public counter
 // shortcut: abacus.jasoncameron.dev is a free counter with no uptime promise; move to his own backend if it ever fails
 const ABACUS = 'https://abacus.jasoncameron.dev', SHOW_FROM = 10; // tiny numbers are hidden until they grow
-const CATALOG_ID = { alchemist: 'alchemist', 'rank-s': 'rank-s', diwaniya: 'diwaniya-quiz', top10: 'top10', darb: 'darb-al-huruf', roulette: 'russian-roulette' };
+const CATALOG_ID = { alchemist: 'alchemist', 'rank-s': 'rank-s', diwaniya: 'diwaniya-quiz', top10: 'top10', waraq: 'diwaniyat-alwaraq', darb: 'darb-al-huruf', roulette: 'russian-roulette' };
 const COUNTS = {};
 const countHtml = g => {
   const c = COUNTS[g.id] || {};
@@ -311,6 +311,12 @@ const GAMES = [
     tagline: 'خمّن العشرة قبل ما تخلص محاولاتك',
     about: 'سؤال توب 10 عشوائي كل جولة وما يتكرر: ألعاب، رياضة، أفلام، سيارات، أكل، تقنية، وجغرافيا. جاوب بالعربي أو الإنجليزي.',
     play: 'top10/' },
+  { id: 'waraq', how: ["اختار لعبتك: الكوت أو البلوت، وتلعب ضد البوتات. الهند والكذّاب قريباً.", "الكوت: بو أربعة أو بو ستة، فريقين. كل واحد يطلب كم لمّة بياخذ، وأعلى طلب يختار الحكم.", "البلوت السعودي بكل قوانينه: صن وحكم وأشكل، المشاريع، والدبل لين القهوة.", "تقدر تغش وتلعب ورقة غلط، بس انتبه: أي أحد يقدر يكشفك بزر «كشف». ولو كشفت غلط تنحسب عليك.", "الفريق اللي يوصل الهدف أول يفوز. واللعب مع ربعك بغرف قريباً."],
+    name: 'ديوانية الورق', accent: '#34c27a',
+    tags: ['ورق', 'بوتات', 'كوت وبلوت'],
+    tagline: 'الكوت والبلوت مع البوتات',
+    about: 'الكوت بو أربعة وبو ستة، والبلوت السعودي بكل قوانينه، ضد البوتات. تقدر تغش والكل يقدر يكشفك، وأصوات ورق حقيقية.',
+    play: 'waraq/' },
   { id: 'rank-s', how: ["سوّ حسابك وشخصيتك: اختار شكلك وعرقك وكلاسك، مثل محارب، ساحر، رامي، أو معالج.", "خذ المهام من لوحة النقابة: صيد وحوش، جمع موارد، ودنجنات.", "كل مهمة تعطيك نقاط رتبة. عشان ترتقي من F لين S، تهزم زعيم الدنجن بروحك في امتحان الرتبة.", "انزل الدنجن الكبير، 100 طابق، مع فريق لين 4 لاعبين.", "اصنع أسلحة وبيعها بالسوق، وسوّ قبيلة مع ربعك. اللعبة أونلاين على سيرفر واحد للكل."],
     name: 'RANK S', accent: '#f5c542',
     tags: ['أونلاين', 'RPG', 'بكسل'],
@@ -337,7 +343,7 @@ const GAMES = [
 
 const menu = document.getElementById('menu'), info = document.getElementById('info');
 const pic = document.getElementById('pic');
-const PICS = 4; // bump when the pictures change, so browsers stop showing the old ones
+const PICS = 5; // bump when the pictures change, so browsers stop showing the old ones
 let cur = -1;
 
 menu.innerHTML = GAMES.map((g, i) =>
