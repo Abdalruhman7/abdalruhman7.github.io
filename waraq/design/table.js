@@ -177,8 +177,10 @@
 
     var cls = 'tbl' + (st.chat && st.chat.open ? ' chat-open' : '') + (st.buyCard ? ' buying' : '') + (st.kind === 'hand' ? ' hand-mode' + (st.phase === 'draw' && st.turn === st.me ? ' drawing' : '') : '');
     var tbl = root.firstElementChild, prev = root.__dwParts, handChanged = true;
-    if (!tbl || !prev || !tbl.classList.contains('tbl') || tbl.getAttribute('data-n') !== String(st.n)) {
-      var h = '<div class="' + cls + '" data-n="' + st.n + '">' + tagR('bar', parts[0][1]) +
+    // rebuild on a new seat count OR a new game kind: Baloot 4 -> Hand 4 must not keep Baloot's parts
+    var kind = String(st.kind || '');
+    if (!tbl || !prev || !tbl.classList.contains('tbl') || tbl.getAttribute('data-n') !== String(st.n) || tbl.getAttribute('data-kind') !== kind) {
+      var h = '<div class="' + cls + '" data-n="' + st.n + '" data-kind="' + kind + '">' + tagR('bar', parts[0][1]) +
         '<div class="tbl-area"><div class="rail"><div class="felt felt-surface"><div class="felt-print"><img src="' + DW.UI + 'emblem.svg" alt=""><span>ديوانية الورق</span></div></div></div>';
       prev = {};
       parts.forEach(function (q, i) {
@@ -277,7 +279,9 @@
 
   DW.dealIn = function (root, duration) {
     var ms = dur(duration, 340); if (!ms) return;
-    var t = center(root.querySelector('.trick')), cards = root.querySelectorAll('.hand .hc .card');
+    var from = root.querySelector('.trick') || root.querySelector('.piles .stock') || root.querySelector('.tbl-area'); // Hand has piles, no trick
+    if (!from) return;
+    var t = center(from), cards = root.querySelectorAll('.hand .hc .card');
     cards.forEach(function (c, i) {
       var p = center(c);
       c.animate([{ transform: 'translate(' + (t.x - p.x) + 'px,' + (t.y - p.y) + 'px) scale(.55) rotate(' + (180 - i * 20) + 'deg)', opacity: 0 },

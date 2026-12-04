@@ -924,6 +924,19 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   .tbl.hand-mode .toast.err{bottom:auto;top:calc(var(--bar) + 72px)}
   .score.hs{min-width:0}.score.hs .hrw{font-size:12px;gap:8px;padding:1px 0}.score.hs .hrw b{font-size:13px}
   .score.hs:not(.pt) .hrw:not(.me):not(.lead){display:none}
+  .score.hs:not(.pt) .hrw.lead ~ .hrw.lead:not(.me){display:none}   /* ties: me + one leader only */
+  /* Hand, phone: the meld bar sits between the felt and the hand, so seats and my melds move clear of it */
+  .tbl.hand-mode .hbar{bottom:calc(var(--hw)*2.05 + 72px)}
+  .tbl.hand-mode .seat.p0{top:74%}
+  .tbl.hand-mode[data-n="4"] .p1,.tbl.hand-mode[data-n="4"] .p3{top:38%}
+  .tbl.hand-mode[data-n="5"] .p1,.tbl.hand-mode[data-n="5"] .p4,.tbl.hand-mode[data-n="6"] .p1,.tbl.hand-mode[data-n="6"] .p5{top:44%}
+  .tbl.hand-mode[data-n="5"] .p2,.tbl.hand-mode[data-n="5"] .p3,.tbl.hand-mode[data-n="6"] .p2,.tbl.hand-mode[data-n="6"] .p4{top:19%}
+  .tbl.hand-mode .piles{top:31%}
+  .tbl.hand-mode[data-n] .z0{top:54%}
+  .tbl.hand-mode[data-n="4"] .z1,.tbl.hand-mode[data-n="5"] .z1,.tbl.hand-mode[data-n="6"] .z1{top:43%}
+  .tbl.hand-mode[data-n="4"] .z3,.tbl.hand-mode[data-n="5"] .z4,.tbl.hand-mode[data-n="6"] .z5{top:43%}
+  /* room: the join-by-code panel comes first, so «ادخل الغرفة» is always above the fold */
+  .room-wrap>.panel:last-child{order:-1}
   .hr-row{grid-template-columns:1.3fr .7fr .6fr .6fr;padding:6px 8px;font-size:12.5px}.hr-row .lf{display:none}
   .topbar{height:60px;padding:0 12px}
   .home{padding:66px 14px 14px}
@@ -1051,9 +1064,13 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   .tbl[data-n="4"] .z1,.tbl[data-n="5"] .z1,.tbl[data-n="6"] .z1{left:69%;top:38%;--zw:20%}
   .tbl[data-n="4"] .z3,.tbl[data-n="5"] .z4,.tbl[data-n="6"] .z5{left:31%;top:38%;--zw:20%}
   .tbl[data-n="6"] .z2{left:71%;top:17%;--zw:18%}.tbl[data-n="6"] .z4{left:29%;top:17%;--zw:18%}
-  .hbar .tray{padding:14px 10px 6px}.hbar .tray::before{font-size:10.5px;top:-9px}
+  .hbar{flex-direction:row;align-items:flex-end;gap:8px}
+  .hbar .tray{padding:14px 10px 6px}.hbar .tray::before{font-size:10.5px;top:-9px;white-space:nowrap}
+  .tbl.hand-mode .hand{left:150px;right:110px}
+  .tbl.hand-mode .tbl-actions{flex-wrap:nowrap;max-height:none;gap:6px}
+  .tbl.hand-mode .tbl-actions .btn-icon{width:34px;height:34px}.tbl-actions .sortb{height:32px;font-size:12px;padding:0 10px}
   .hbar{bottom:calc(var(--hw)*1.0 + 4px);gap:4px}.hbar .hrow2{padding:4px 6px;gap:5px}.hbar .need{font-size:12px;padding:0 4px}.hbar .need b{font-size:14px}
-  .hbar .btn-sm{height:32px;padding:0 10px;font-size:13px}.hbar .tray{padding:4px 8px}.hbar .tray .mg{--mw:24px}
+  .hbar .btn-sm{height:32px;padding:0 10px;font-size:13px}.hbar .tray .mg{--mw:30px}
   .tbl.hand-mode .toast{bottom:calc(var(--hw)*1.0 + 52px)}
   .score.hs:not(.pt) .hrw:not(.me):not(.lead){display:none}
   .score.hs .hrw{font-size:11.5px;padding:0}.score.hs .hrw b{font-size:12.5px}.score.hs h4{display:flex;font-size:10.5px;margin-bottom:2px}

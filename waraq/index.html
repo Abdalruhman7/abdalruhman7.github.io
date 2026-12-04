@@ -63,7 +63,7 @@
     <div class="logo">
       <img class="mark" src="assets/ui/emblem.svg" alt="">
       <h1>ديوانية الورق</h1>
-      <p>اختر لعبتك والعب مع البوتات</p>
+      <p>اختر لعبتك والعب مع ربعك أو البوتات</p>
     </div>
     <div class="games">
       <div class="game" data-pick="kout">
@@ -82,13 +82,12 @@
           <button class="btn btn-gold btn-sm play">العب</button>
         </div>
       </div>
-      <div class="game soon">
-        <span class="ribbon">قريباً</span>
+      <div class="game" data-pick="hand">
         <div class="inner felt-surface">
           <div class="fan"><img class="card" src="assets/cards/7D.svg" style="transform:translateX(-50%) rotate(-16deg)" alt=""><img class="card" src="assets/cards/7S.svg" style="transform:translateX(-50%)" alt=""><img class="card" src="assets/cards/JK1.svg" style="transform:translateX(-50%) rotate(16deg)" alt=""></div>
           <h2>الهند</h2>
           <div class="info"><span>2 إلى 6 لاعبين</span><span>جوكر</span></div>
-          <button class="btn btn-ghost btn-sm play" disabled>قريباً</button>
+          <button class="btn btn-gold btn-sm play">العب</button>
         </div>
       </div>
       <div class="game soon">
@@ -131,6 +130,32 @@
   </div>
 </section>
 
+<!-- HAND SETUP (vs bots) -->
+<section class="screen" id="hsetup">
+  <div class="topbar">
+    <button class="btn-icon" data-go="home" title="رجوع"><svg class="ic"><use href="#i-back"/></svg></button>
+    <span class="panel-title" style="margin:0">الهند</span>
+    <span class="grow"></span>
+    <button class="btn-icon" data-app="sound" title="الصوت"><svg class="ic"><use href="#i-sound"/></svg></button>
+    <button class="btn-icon" data-app="settings" title="الإعدادات"><svg class="ic"><use href="#i-gear"/></svg></button>
+  </div>
+  <div class="setup-wrap">
+    <div class="panel">
+      <h3 class="panel-title">قيم جديد</h3>
+      <p class="panel-sub">أنت وبوتات — الأقل نقاط يفوز</p>
+<div class="lbl-h">عدد اللاعبين</div>
+<div class="seg" data-hopt="players"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button></div>
+<div class="lbl-h">اللعب</div>
+<div class="seg" data-hopt="partners"><button data-v="false">فردي</button><button data-v="true">شراكة 2 ضد 2</button></div>
+<div class="lbl-h">النزول الأول</div>
+<div class="seg" data-hopt="firstDown"><button data-v="rising">سعودي: أكثر من اللي قبله</button><button data-v="51">51 للكل</button></div>
+<div class="lbl-h">عدد الجولات</div>
+<div class="seg" data-hopt="rounds"><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></div>
+      <div class="cta"><button class="btn btn-gold btn-block" data-app="hstart"><svg class="ic"><use href="#i-cards"/></svg>ابدأ اللعب</button></div>
+    </div>
+  </div>
+</section>
+
 <!-- PLAY WITH FRIENDS: create / join (js/app/online.js) -->
 <section class="screen" id="room">
   <div class="topbar">
@@ -149,6 +174,16 @@
         <div class="seg" id="r-players"><button class="on" data-v="4">بو أربعة</button><button data-v="6">بو ستة</button></div>
         <div class="lbl-h">الهدف</div>
         <div class="seg" id="r-target"><button data-v="51">51</button><button data-v="71">71</button><button class="on" data-v="101">101</button></div>
+      </div>
+      <div id="r-hand">
+<div class="lbl-h">عدد اللاعبين</div>
+<div class="seg" data-ropt="players"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button></div>
+<div class="lbl-h">اللعب</div>
+<div class="seg" data-ropt="partners"><button data-v="false">فردي</button><button data-v="true">شراكة 2 ضد 2</button></div>
+<div class="lbl-h">النزول الأول</div>
+<div class="seg" data-ropt="firstDown"><button data-v="rising">سعودي: أكثر من اللي قبله</button><button data-v="51">51 للكل</button></div>
+<div class="lbl-h">عدد الجولات</div>
+<div class="seg" data-ropt="rounds"><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></div>
       </div>
       <div class="cta"><button class="btn btn-gold btn-block" data-net="create"><svg class="ic"><use href="#i-users"/></svg>افتح الغرفة</button></div>
     </div>
@@ -187,6 +222,16 @@
           <div class="seg" data-lopt="players"><button data-v="4">بو أربعة</button><button data-v="6">بو ستة</button></div>
           <div class="lbl-h">الهدف</div>
           <div class="seg" data-lopt="target"><button data-v="51">51</button><button data-v="71">71</button><button data-v="101">101</button></div>
+        </div>
+        <div class="lb-hhost">
+<div class="lbl-h">عدد اللاعبين</div>
+<div class="seg" data-lopt="players"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button></div>
+<div class="lbl-h">اللعب</div>
+<div class="seg" data-lopt="partners"><button data-v="false">فردي</button><button data-v="true">شراكة 2 ضد 2</button></div>
+<div class="lbl-h">النزول الأول</div>
+<div class="seg" data-lopt="firstDown"><button data-v="rising">سعودي: أكثر من اللي قبله</button><button data-v="51">51 للكل</button></div>
+<div class="lbl-h">عدد الجولات</div>
+<div class="seg" data-lopt="rounds"><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></div>
         </div>
       </div>
       <div class="panel lb-me"><div class="lbl-h" style="margin-top:0">اسمك</div><div class="lb-me-row"><input id="lb-name" class="net-input" maxlength="16"><button class="btn btn-ghost btn-sm" data-net="rename">غيّر</button></div></div>
@@ -235,12 +280,15 @@
 <script src="js/games/kout-bots.js"></script>
 <script src="js/games/baloot.js"></script>
 <script src="js/games/baloot-bots.js"></script>
+<script src="js/games/hand.js"></script>
+<script src="js/games/hand-bots.js"></script>
 <script src="js/net/crypto.js"></script>
 <script src="js/net/room.js"></script>
 <script src="js/app/sfx.js"></script>
 <script src="js/app/player.js"></script>
 <script src="js/app/kout-table.js"></script>
 <script src="js/app/baloot-table.js"></script>
+<script src="js/app/hand-table.js"></script>
 <script src="js/app/app.js"></script>
 <script src="js/app/online.js"></script>
 </body>

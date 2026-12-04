@@ -5,7 +5,8 @@
 (function (root) {
   var DW = root.DW, NET = DW.net;
   if (!NET) return;
-  var GAMES = { kout: { api: function () { return DW.koutTable; }, title: 'الكوت' }, baloot: { api: function () { return DW.balootTable; }, title: 'البلوت' } };
+  var GAMES = { kout: { api: function () { return DW.koutTable; }, title: 'الكوت' }, baloot: { api: function () { return DW.balootTable; }, title: 'البلوت' },
+    hand: { api: function () { return DW.handTable; }, title: 'الهند' } };
 
   // ---------- seat rotation ----------
   var SEAT = { seat: 1, by: 1, against: 1, bidder: 1, dealer: 1, turn: 1, buyer: 1, owner: 1, leader: 1, hokmBy: 1, sunBy: 1, doubler: 1 };
@@ -13,20 +14,21 @@
   var SEAT_VALS = { order: 1, balootBy: 1 };                          // arrays of seats
   var TEAM = { team: 1, loser: 1, winner: 1, kabout: 1, counting: 1, projTeam: 1 };
   var TEAM_IDX = { scores: 1, tricks: 1, points: 1, raw: 1, baloot: 1, proj: 1, projOwn: 1, conv: 1, totals: 1, projects: 1 };
-  function rot(x, me, n) {
+  function rot(x, me, n, opt) {
+    opt = opt || {};
     var swap = me % 2 === 1;
     function seat(s) { return typeof s === 'number' && s >= 0 && s < n ? (s - me + n) % n : s; }
     function team(t) { return swap && (t === 0 || t === 1) ? 1 - t : t; }
     function walk(v, key) {
       if (Array.isArray(v)) {
-        if (SEAT_IDX[key] && v.length === n) return v.slice(me).concat(v.slice(0, me)).map(function (x) { return walk(x, null); });
+        if ((SEAT_IDX[key] || (opt.seatIdx && opt.seatIdx[key]) || (opt.sideSeat && TEAM_IDX[key])) && v.length === n) return v.slice(me).concat(v.slice(0, me)).map(function (x) { return walk(x, null); });
         if (SEAT_VALS[key]) return v.map(seat);
-        if (TEAM_IDX[key] && v.length === 2 && swap) return [walk(v[1], null), walk(v[0], null)];
+        if (TEAM_IDX[key] && v.length === 2 && swap && !opt.sideSeat) return [walk(v[1], null), walk(v[0], null)];
         return v.map(function (x) { return walk(x, null); });
       }
       if (v && typeof v === 'object') {
         var o = {};
-        for (var k in v) o[k] = SEAT[k] ? seat(v[k]) : TEAM[k] ? team(v[k]) : walk(v[k], k);
+        for (var k in v) o[k] = SEAT[k] || (k === 'winner' && (opt.sideSeat || opt.winnerSeat)) ? seat(v[k]) : TEAM[k] ? team(v[k]) : walk(v[k], k);
         return o;
       }
       return v;
@@ -34,8 +36,9 @@
     return walk(x, null);
   }
   // A table state from the public snapshot + my private view: other hands are face-down placeholders.
+  function rotOpt(game, pub) { return game === 'hand' ? { seatIdx: { down: 1 }, sideSeat: !pub.partners } : {}; }
   function build(game, pub, priv, me, n) {
-    var G = rot(pub, me, n), hand = priv.view.hand.slice();
+    var G = rot(pub, me, n, rotOpt(game, pub)), hand = priv.view.hand.slice();
     G.hands = (G.counts || []).map(function (c, i) { return i === 0 ? hand : new Array(c).fill('back'); });
     if (game === 'baloot') G.avail = [priv.view.projects || [], null, null, null];
     return G;
@@ -46,6 +49,7 @@
   function reviewWait(v) { return v.phase === 'review' ? 12000 : 0; }
   if (DW.bot.kout && DW.bot.kout.medium) DW.bot.kout.medium.delay = reviewWait;
   if (DW.bot.baloot && DW.bot.baloot.medium) DW.bot.baloot.medium.delay = reviewWait;
+  if (DW.bot.hand && DW.bot.hand.medium) DW.bot.hand.medium.delay = function (v) { return v.phase === 'play' ? 850 : 0; }; // meld turns: room for eyes
   NET.config.publicView = function (game, state) {
     var v = game.view(state, 0);
     delete v.hand; delete v.seat; delete v.projects; // projects = a seat's own possible projects: as secret as its hand
@@ -94,7 +98,10 @@
     if (!s || !p || p.gid !== s.gid || p.seq !== s.seq) return; // draw only when my hand and the table agree
     if (S.drawn && S.drawn[0] === s.gid && S.drawn[1] >= s.seq) return;
     var me = p.seat, n = S.lobby.seats.length, game = S.lobby.game, api = GAMES[game].api();
-    var G = build(game, s.publicState, p, me, n), events = rot(s.events || [], me, n), view = rot(p.view, me, n);
+    var o = rotOpt(game, s.publicState), G = build(game, s.publicState, p, me, n), view = rot(p.view, me, n, o);
+    var events = (s.events || []).map(function (ev) { // Hand: a round's winner is a seat even with partners
+      return rot(ev, me, n, ev.type === 'round-end' ? { seatIdx: o.seatIdx, sideSeat: o.sideSeat, winnerSeat: true } : o);
+    });
     var startEv = events[0] && events[0].type === 'start';
     var fresh = !startEv && (!S.drawn || S.drawn[0] !== s.gid || s.seq !== S.drawn[1] + 1);
     S.drawn = [s.gid, s.seq];
@@ -185,15 +192,25 @@
     var r = $('#room'); r.dataset.game = game;
     $('#room .r-game').textContent = GAMES[game].title;
     $('#r-name').value = myName();
-    $('#r-kout').hidden = game !== 'kout';
+    $('#r-kout').hidden = game !== 'kout'; $('#r-hand').hidden = game !== 'hand';
+    syncRoomSegs();
     showScreen('room');
+  }
+  // Hand options: segs carry strings; partners means 4 players
+  var roomOpts = { players: 4, partners: false, firstDown: 'rising', rounds: 5 };
+  function optVal(k, v) { return k === 'partners' ? v === 'true' : k === 'firstDown' ? (v === '51' ? '51' : 'rising') : +v; }
+  function handOptions(o) { var r = { players: o.partners ? 4 : o.players, partners: !!o.partners, firstDown: o.firstDown, rounds: o.rounds }; return r; }
+  function syncRoomSegs() {
+    [].forEach.call(document.querySelectorAll('#r-hand .seg[data-ropt] button'), function (b) {
+      b.classList.toggle('on', String(handOptions(roomOpts)[b.parentNode.dataset.ropt]) === b.dataset.v);
+    });
   }
   function segVal(sel, def) { var b = $(sel + ' .on'); return b ? +b.getAttribute('data-v') : def; }
   function busy(on) { [].forEach.call(document.querySelectorAll('#room .btn'), function (b) { b.disabled = on; }); }
   function create() {
     var name = DW.player.set($('#r-name').value), game = $('#room').dataset.game;
     if (!name) return say('الاسم من حرف إلى 16');
-    var options = game === 'kout' ? { players: segVal('#r-players', 4), target: segVal('#r-target', 101) } : { players: 4 };
+    var options = game === 'kout' ? { players: segVal('#r-players', 4), target: segVal('#r-target', 101) } : game === 'hand' ? handOptions(roomOpts) : { players: 4 };
     busy(true);
     NET.createRoom({ name: name, game: game, options: options }).then(function (room) { busy(false); attach(room); showLobby(); },
       function (e) { busy(false); say(ERR[e && e.message] || ERR[e] || 'ما قدرنا نفتح الغرفة'); });
@@ -248,8 +265,9 @@
     var watch = $('.lb-watch', box); watch.textContent = (L.watchers || []).length ? 'يتفرجون: ' + L.watchers.map(function (w) { return w.name; }).join('، ') : '';
     function shown(sel, on) { $(sel, box).style.display = on ? '' : 'none'; } // [hidden] loses to .btn-block's display
     shown('.lb-host', host && L.phase !== 'playing' && L.game === 'kout');
-    [].forEach.call(box.querySelectorAll('.lb-host .seg button'), function (b) {
-      var k = b.parentNode.dataset.lopt; b.classList.toggle('on', +b.dataset.v === (L.options || {})[k]);
+    shown('.lb-hhost', host && L.phase !== 'playing' && L.game === 'hand');
+    [].forEach.call(box.querySelectorAll('.lb-host .seg button, .lb-hhost .seg button'), function (b) {
+      var k = b.parentNode.dataset.lopt; b.classList.toggle('on', String(optVal(k, b.dataset.v)) === String((L.options || {})[k]));
     });
     shown('.lb-start', host && L.phase !== 'playing');
     shown('.lb-me', L.phase !== 'playing' && room.seat() >= 0);
@@ -285,11 +303,14 @@
     if (t.closest('[data-net="back"]') && S && S.M && !S.M.dead) { showScreen('table'); return; }
     if (t.closest('[data-net="resume"]')) { DW.sfx.play('ui_click'); resume(); return; }
     if (t.closest('[data-net="rename"]')) { DW.sfx.play('ui_click'); rename(); return; }
+    var rseg = t.closest('#r-hand .seg[data-ropt] button');
+    if (rseg) { var rk = rseg.parentNode.dataset.ropt; roomOpts[rk] = optVal(rk, rseg.dataset.v); if (rk === 'players' && roomOpts.players !== 4) roomOpts.partners = false; syncRoomSegs(); DW.sfx.play('ui_click'); return; }
     var seg = t.closest('#room .seg button');
     if (seg) { [].forEach.call(seg.parentNode.children, function (b) { b.classList.toggle('on', b === seg); }); DW.sfx.play('ui_click'); return; }
-    var ls = t.closest('#lobby .lb-host .seg button');
+    var ls = t.closest('#lobby .lb-host .seg button, #lobby .lb-hhost .seg button');
     if (ls && S && S.room.isHost) {
-      var o = JSON.parse(JSON.stringify(S.lobby.options || {})); o[ls.parentNode.dataset.lopt] = +ls.dataset.v;
+      var o = JSON.parse(JSON.stringify(S.lobby.options || {})), lk = ls.parentNode.dataset.lopt; o[lk] = optVal(lk, ls.dataset.v);
+      if (S.lobby.game === 'hand') { if (lk === 'players' && o.players !== 4) o.partners = false; o = handOptions(o); }
       S.room.setGame(S.lobby.game, o); DW.sfx.play('ui_click');
     }
   });
