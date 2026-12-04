@@ -60,5 +60,7 @@
   syncSetup(); decorate(document);
   // decode all card faces while the player is still on the home screen, so the first deal never stalls on images
   (root.requestIdleCallback || function (f) { setTimeout(f, 300); })(function () { if (DW.preloadCards) DW.preloadCards(); });
-  DW.app = { decorate: decorate, current: function () { return cur; }, home: home, start: startMatch };
+  // local(game): the vs-bots path of a home tile (js/app/online.js asks «مع البوتات / مع ربعك» first)
+  function local(game) { if (game === 'baloot') startBaloot(); else { syncSetup(); show('setup'); } }
+  DW.app = { decorate: decorate, current: function () { return cur; }, home: home, start: startMatch, local: local, show: show };
 })(window);

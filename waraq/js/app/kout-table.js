@@ -22,7 +22,10 @@
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function imgId(c) { return c === 'XR' ? 'JK1' : c === 'XB' ? 'JK2' : c.slice(1) + c[0]; } // engine "H10" -> file "10H"
   function box(el) { var r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width }; }
-  function name(M, s) { return s === 0 ? 'أنت' : NAMES[M.G.players][s]; }
+  function name(M, s) { return s === 0 ? 'أنت' : (M.names || NAMES[M.G.players])[s]; }
+  // Online (M.net): M.G is rebuilt from the room's views (my seat = 0); my view and legal moves come from the host.
+  function myView(M) { return M.net ? M.netView : game.view(M.G, 0); }
+  function myLegal(M) { return M.net ? M.netLegal || [] : game.legalMoves(M.G, 0); }
 
   function isRed(s) { return s === 'H' || s === 'D'; }
   // Jokers first, trump suit next, colours alternating, high to low inside a suit.
@@ -65,8 +68,8 @@
     var legal = U.turn === 0 && G.phase === 'play' && !M.busy ? K.ruleCards(G, 0, G.hands[0]) : [];
     var st = {
       game: 'الكوت', room: n === 6 ? 'بو ستة' : 'بو أربعة', n: n, me: 0, target: G.target,
-      players: NAMES[n].map(function (nm, i) {
-        return { name: nm, av: nm.charAt(0), avc: i + 1, team: i % 2, cards: U.counts[i], bot: i !== 0, thinking: M.thinking === i, caught: !!M.caught[i] };
+      players: (M.names || NAMES[n]).map(function (nm, i) {
+        return { name: nm, av: nm.charAt(0), avc: i + 1, team: i % 2, cards: U.counts[i], bot: M.bots ? !!M.bots[i] : i !== 0, off: !!(M.offline && M.offline[i]), thinking: M.thinking === i, caught: !!M.caught[i] };
       }),
       turn: G.phase === 'trump' && U.turn === 0 ? -1 : U.turn, // picking trump: keep the hand bright
       turnTime: U.turn === 0 ? TURN_S : BOT_TURN_S, turnDeadline: M.deadline,
@@ -246,7 +249,7 @@
   // when the pause ends: by then another call may have settled the round, or a new round may have been dealt.
   function botCalls(M) {
     var G = M.G;
-    if (M.dead || M.botCall || G.settled || (G.phase !== 'play' && G.phase !== 'review')) return;
+    if (M.net || M.dead || M.botCall || G.settled || (G.phase !== 'play' && G.phase !== 'review')) return;
     for (var s = 1; s < G.players; s++) {
       if (!BOT.accuse(game.view(G, s))) continue;
       var fire = function (seat) {
@@ -268,6 +271,7 @@
     if (M.dead || M.G.phase !== 'review') return;
     if (M.busy || M.botCall || DW.ui.open === 'accuse' || DW.ui.open === 'verdict') { setTimeout(function () { if (M.wantNext) tryNext(M); }, 300); return; }
     M.wantNext = false;
+    if (M.net && M.G.turn !== 0) { toast(M, 'بانتظار **' + name(M, M.G.turn) + '** يوزّع الجولة الجاية'); return; }
     act(M, M.G.turn, { next: true });
   }
   function verdict(M, ev) {
@@ -382,6 +386,12 @@
   }
 
   function act(M, seat, mv) { // true when the engine took the move
+    if (M.net) { // online: the host's engine decides; its snapshot brings the result
+      if (M.dead || seat !== 0 || M.netWait) return false;
+      M.netWait = true; clearTimeout(M.timer); clearToast(M);
+      M.net.send(mv);
+      return true;
+    }
     if (M.dead || M.busy) return false;
     var r = game.apply(M.G, seat, mv);
     if (r.error) { console.warn('kout: move refused', seat, JSON.stringify(mv), r.error); return false; }
@@ -408,6 +418,7 @@
     M.deadline = Date.now() + (seat === 0 ? TURN_S : BOT_TURN_S) * 1000;
     if (seat !== 0) { // a bot: thinking dots, then a human-like pause
       M.thinking = seat; render(M);
+      if (M.net) return;
       var wait = G.phase === 'play' ? ms('botPlay') + Math.random() * 300 + (M.U.trick.length ? 0 : ms('botFirst'))
                                      : ms('botBid') + Math.random() * 300;
       M.timer = setTimeout(function () {
@@ -430,7 +441,7 @@
       if (M.dead || M.busy) return;
       DW.ui.hide('bid'); DW.ui.hide('trump');
       toast(M, 'خلص وقتك — لعبنا عنك');
-      act(M, 0, BOT.chooseMove(game.view(G, 0), game.legalMoves(G, 0), M.botRng));
+      act(M, 0, BOT.chooseMove(myView(M), myLegal(M), M.botRng));
     }, TURN_S * 1000);
   }
 
@@ -455,6 +466,7 @@
         return;
       }
       var r = e.target.closest('.react-tray button');
+      if (r && M.net) { M.reactOpen = false; M.net.chat(r.textContent, 'react'); if (!M.busy) render(M); return; }
       if (r) {
         var b = M.bubble = { seat: 0, text: r.textContent }; M.reactOpen = false;
         DW.sfx.play('message_pop');
@@ -485,12 +497,57 @@
         botRng: DW.rng.make(seed ^ 0x9E3779B9), tilt: {}, toast: null, bubble: null, reactOpen: false,
         chat: { open: false, unread: 0, msgs: [] }, thinking: -1, busy: true, dead: false, timer: 0, deadline: 0,
         caught: {}, botCall: 0, wantNext: false };
+      M.names = NAMES[opts.players].slice(); if (DW.player) M.names[0] = DW.player.name(); // seat 0 = the player's own name
       DW.ui.hide();
       if (DW.preloadCards) DW.preloadCards();
       bindInput(M);
       syncU(M);
       dealAnim(M).then(function () { if (!M.dead) { M.busy = false; syncU(M); next(M); } });
       return M;
+    },
+    // Online: net = {send(move), chat(text, kind), names[], bots[], G, legal, view, fresh, events}; my seat is 0 in G.
+    startNet: function (el, net, hooks) {
+      var M = { el: el, hooks: hooks, net: net, G: net.G, botRng: DW.rng.make((Date.now() >>> 0) ^ 0x51ED), tilt: {}, toast: null,
+        bubble: null, reactOpen: false, chat: { open: false, unread: 0, msgs: [] }, thinking: -1, busy: false, dead: false, timer: 0,
+        deadline: 0, caught: {}, botCall: 0, wantNext: false, names: net.names, bots: net.bots, offline: net.offline,
+        netLegal: net.legal, netView: net.view, netQ: Promise.resolve() };
+      DW.ui.hide();
+      if (DW.preloadCards) DW.preloadCards();
+      bindInput(M);
+      DW.koutTable.feed(M, net.G, net.events, net.legal, net.view, net.fresh);
+      return M;
+    },
+    // A room snapshot (already rotated so my seat is 0): animate its events, or redraw at once when fresh (a gap or a join).
+    feed: function (M, G, events, legal, view, fresh) {
+      M.netQ = M.netQ.then(function () {
+        if (M.dead) return;
+        M.netLegal = legal; M.netView = view; M.netWait = false;
+        var start = events && events[0] && events[0].type === 'start';
+        clearTimeout(M.timer); M.thinking = -1;
+        M.G = G;
+        if (start) { M.busy = true; M.caught = {}; return dealAnim(M).then(function () { M.busy = false; if (!M.dead) { syncU(M); next(M); } }); }
+        if (fresh || !events || !events.length) { syncU(M); render(M); next(M); return; }
+        M.busy = true; M.U.turn = -1;
+        var dots = M.el.querySelector('.seat .think'); if (dots) dots.parentNode.removeChild(dots);
+        var p = Promise.resolve();
+        events.forEach(function (ev, i) { p = p.then(function () { if (!M.dead) return on(M, ev, events[i + 1]); }); });
+        return p.then(function () { M.busy = false; if (M.dead || game.isOver(M.G)) return; syncU(M); next(M); });
+      }).catch(function (e) { console.error(e); });
+    },
+    refresh: function (M) { if (!M.busy && !M.dead) render(M); },
+    names: function (M, names, bots, offline) { M.names = names; M.bots = bots; M.offline = offline; if (!M.busy && !M.dead) render(M); },
+    rejected: function (M, reason) { // the host refused my move: say so and give the turn back
+      M.netWait = false;
+      if (M.dead || M.busy) return;
+      toast(M, reason === 'stale' ? 'اللعب تغيّر — حاول مرة ثانية' : 'الحركة **ما انقبلت**');
+      next(M);
+    },
+    log: function (M, seat, text) { M.chat.msgs.push({ seat: seat, text: text }); if (!M.chat.open) M.chat.unread = (M.chat.unread || 0) + 1; if (!M.busy) render(M); },
+    bubble: function (M, seat, text) {
+      var b = M.bubble = { seat: seat, text: text };
+      DW.sfx.play('message_pop');
+      if (!M.busy) render(M);
+      setTimeout(function () { if (M.bubble === b) { M.bubble = null; if (!M.busy && !M.dead) render(M); } }, 2600);
     },
     stop: function (M) {
       M.dead = true; clearTimeout(M.timer); clearTimeout(M.dealPaint); clearTimeout(M.botCall); DW.ui.hide();
