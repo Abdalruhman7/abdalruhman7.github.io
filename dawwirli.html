@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تجميعة من دوّرلي | Red Lens</title>
+<meta name="description" content="تجميعة كمبيوتر محفوظة من برنامج دوّرلي: القطع والأسعار وقت الحفظ. للعرض فقط.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#08080c">
+<style>
+@font-face{font-family:Readex;src:url(assets/fonts/readex-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Readex;src:url(assets/fonts/readex-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Readex;src:url(assets/fonts/readex-700.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{
+  --bg:#08080c; --text:#f3f1ec; --muted:#a3a1ad; --dim:#6d6b78; --line:rgba(255,255,255,.12);
+  --card:rgba(22,22,32,.72); --accent:#2a83ff; --red:#ff2a35; --gold:#f5b942; --green:#3ddc84;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0}
+body{min-height:100dvh;background:radial-gradient(ellipse 70% 55% at 70% 0%,rgba(42,131,255,.16),transparent 70%),var(--bg);
+  color:var(--text);font:400 16px/1.7 Readex,"Segoe UI",Tahoma,sans-serif}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.wrap{max-width:860px;margin:0 auto;padding:clamp(20px,4vw,48px) clamp(16px,4vw,32px) 40px}
+
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px}
+.brand{display:flex;align-items:center;gap:14px;text-decoration:none}
+.lens{width:46px;height:46px;border-radius:50%;border:3px solid var(--accent);display:grid;place-items:center;box-shadow:0 0 22px rgba(42,131,255,.35)}
+.lens::after{content:"";width:16px;height:16px;border-radius:50%;background:var(--accent);box-shadow:5px -5px 0 -3px #fff}
+.brand small{display:block;direction:ltr;text-align:right;font:700 .78rem/1 Readex,sans-serif;letter-spacing:.14em;color:var(--red)}
+.brand b{display:block;font-size:1.6rem;line-height:1.2}
+.chip{display:inline-block;font:600 .82rem/1 Readex,sans-serif;padding:7px 12px 6px;border-radius:7px;border:1px solid;white-space:nowrap}
+.chip.gold{color:var(--gold);border-color:rgba(245,185,66,.5);background:rgba(245,185,66,.1)}
+.chip.green{color:var(--green);border-color:rgba(61,220,132,.45);background:rgba(61,220,132,.1)}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,3vw,28px);backdrop-filter:blur(6px)}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;padding-bottom:18px;border-bottom:1px solid var(--line)}
+h1{font-size:clamp(1.4rem,3vw,1.8rem);line-height:1.3}
+.sub{color:var(--muted);font-size:.92rem;margin-top:4px}
+.total{text-align:left}
+.total span{display:block;color:var(--muted);font-size:.85rem}
+.total b{display:block;font-size:clamp(1.8rem,5vw,2.4rem);line-height:1.15;direction:ltr;unicode-bidi:isolate}
+.note{color:var(--gold);font-size:.9rem;margin-top:10px}
+
+.rows{list-style:none;padding:0;margin-top:6px}
+.rows li{display:grid;grid-template-columns:110px 1fr auto auto;gap:6px 18px;align-items:baseline;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.rows li:last-child{border-bottom:0}
+.cat{color:var(--muted);font-size:.86rem}
+.name{font-weight:600;unicode-bidi:plaintext;text-align:right}
+.name.gone{color:var(--gold);font-weight:400;font-size:.92rem}
+.shop{color:var(--muted);font-size:.86rem;unicode-bidi:isolate}
+.price{font-weight:700;direction:ltr;unicode-bidi:isolate;text-align:left;min-width:110px}
+.price.none{color:var(--dim);font-weight:400;font-size:.88rem;direction:rtl}
+
+.err{text-align:center;padding:clamp(28px,6vw,56px) 20px}
+.err .x{width:56px;height:56px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;font-size:1.6rem;color:var(--red);border:2px solid rgba(255,42,53,.5);background:rgba(255,42,53,.08)}
+.err h1{margin-bottom:6px}
+.err p{color:var(--muted)}
+
+footer{margin-top:22px;color:var(--muted);font-size:.88rem;display:flex;gap:8px 22px;flex-wrap:wrap;justify-content:space-between}
+footer a{border-bottom:1px solid transparent}
+footer a:hover{color:var(--text);border-color:var(--accent)}
+
+@media (max-width:620px){
+  .rows li{grid-template-columns:1fr auto;grid-template-areas:"cat price" "name name" "shop shop";gap:2px 12px}
+  .cat{grid-area:cat}.name{grid-area:name}.shop{grid-area:shop}.price{grid-area:price;min-width:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="index.html" aria-label="Red Lens، الصفحة الرئيسية"><span class="lens" aria-hidden="true"></span><span><small>RED LENS</small><b>دوّرلي</b></span></a>
+    <span class="chip gold">للعرض فقط</span>
+  </header>
+  <main id="out" aria-live="polite"></main>
+  <footer>
+    <span>الرابط فيه التجميعة كاملة، وما يوصل لأي سيرفر. تقدر تلصقه في «تجميعاتي» داخل دوّرلي.</span>
+    <a href="index.html">ألعاب وبرامج Red Lens</a>
+  </footer>
+</div>
+<script src="dawwirli/parts.js"></script>
+<script>
+// Read-only viewer for share links made by Dawwirli.exe (Saved.cs, Share.Decode). Same format, same checks:
+//   "#" + base64url("1|KW|yyyyMMdd|id:minorPrice:shop|...|fnv1a32hex"). Nothing is sent anywhere.
+"use strict";
+const VERSION = 1, MAX_LEN = 3000, MAX_PARTS = 16;
+const ID = /^[a-z0-9_]{1,40}$/, B64 = /^[A-Za-z0-9_-]+$/, DIGITS = /^[0-9]+$/;
+const MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+
+function fnv(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return h.toString(16).padStart(8, "0");
+}
+
+// link or bare code -> {build} or {error}; untrusted input, every field is checked
+function decode(link, data) {
+  const NOT = "هذا مو رابط تجميعة من دوّرلي.";
+  let code = (link || "").trim();
+  const hash = code.indexOf("#");
+  if (hash >= 0) code = code.slice(hash + 1);
+  if (!code.length || code.length > MAX_LEN || !B64.test(code)) return { error: NOT };
+  let text;
+  try {
+    let b = code.replace(/-/g, "+").replace(/_/g, "/");
+    b += "=".repeat((4 - b.length % 4) % 4);
+    text = atob(b);
+  } catch (e) { return { error: NOT }; }
+  for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); if (c < 32 || c > 126) return { error: NOT }; }
+  const f = text.split("|");
+  if (f.length < 4 || !DIGITS.test(f[0])) return { error: NOT };
+  const ver = parseInt(f[0], 10);
+  if (ver > VERSION) return { error: "الرابط من نسخة أحدث من دوّرلي. حدّث البرنامج وافتحه." };
+  if (ver < VERSION) return { error: "رابط قديم من نسخة ما نقدر نقرأها." };
+  if (f[f.length - 1] !== fnv(text.slice(0, text.lastIndexOf("|")))) return { error: "الرابط ناقص أو متعدّل، اطلب الرابط من جديد." };
+  const BAD = { error: "الرابط فيه بيانات غلط." };
+  const country = Object.prototype.hasOwnProperty.call(data.countries, f[1]) ? data.countries[f[1]] : null;
+  const m = /^(\d{4})(\d{2})(\d{2})$/.exec(f[2]);
+  if (!country || !m) return BAD;
+  const y = +m[1], mo = +m[2], d = +m[3], at = new Date(Date.UTC(y, mo - 1, d));
+  if (y < 1 || at.getUTCFullYear() !== y || at.getUTCMonth() !== mo - 1 || at.getUTCDate() !== d) return BAD;
+  if (f.length - 4 > MAX_PARTS) return BAD;
+  const parts = [], seen = {};
+  for (let i = 3; i < f.length - 1; i++) {
+    const x = f[i].split(":");
+    if (x.length !== 3 || !ID.test(x[0]) || (x[2] !== "-" && !ID.test(x[2]))) return BAD;
+    if (x[1] !== "-" && (!DIGITS.test(x[1]) || Number(x[1]) > 1e11)) return BAD;
+    const known = Object.prototype.hasOwnProperty.call(data.parts, x[0]) ? data.parts[x[0]] : null;
+    const p = { id: x[0], cat: known ? known[0] : null, name: known ? known[1] : null,
+                shop: x[2] === "-" ? null : x[2], price: x[1] === "-" ? NaN : Number(x[1]) / Math.pow(10, country.decimals) };
+    if (p.cat) { if (seen[p.cat]) return BAD; seen[p.cat] = true; }   // one part per category
+    parts.push(p);
+  }
+  return { build: { code: f[1], country, y, mo, d, parts } };
+}
+
+function money(v, c) {
+  const whole = c.decimals === 3 || Math.abs(v - Math.round(v)) > 0.004;
+  return v.toLocaleString("en-US", { minimumFractionDigits: whole ? c.decimals : 0, maximumFractionDigits: whole ? c.decimals : 0 }) + " " + c.symbol;
+}
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+function render() {
+  const out = document.getElementById("out");
+  out.replaceChildren();
+  const data = window.DAWWIRLI;
+  const r = data ? decode(location.hash, data) : { error: "ما قدرنا نحمّل قائمة القطع. جرّب تحدّث الصفحة." };
+  if (!location.hash.slice(1)) r.error = "افتح هذي الصفحة من رابط تجميعة. تنسخه من دوّرلي بزر «انسخ الرابط».";
+  if (r.error) {
+    const c = el("section", "card err");
+    c.append(el("div", "x", "✕"), el("h1", null, "ما نقدر نعرض هذا الرابط"), el("p", null, r.error));
+    out.append(c); document.title = "رابط غلط | دوّرلي"; return;
+  }
+  const b = r.build, cats = Object.keys(data.cats);
+  const order = p => p.cat ? cats.indexOf(p.cat) : 99;
+  b.parts.sort((a, z) => order(a) - order(z));
+  const priced = b.parts.filter(p => !isNaN(p.price));
+  const total = priced.reduce((s, p) => s + p.price, 0);
+  const missing = b.parts.length - priced.length;
+
+  const card = el("section", "card");
+  const top = el("div", "top"), left = el("div");
+  const named = b.parts.filter(p => p.cat === "cpu" || p.cat === "gpu").map(p => p.name.replace(/^(AMD|Intel) /, "").replace(/^(GeForce|Radeon) /, ""));
+  left.append(el("h1", null, named.length ? named.join(" + ") : "تجميعة من رابط"),
+              el("p", "sub", "الأسعار يوم " + b.d + " " + MONTHS[b.mo - 1] + " " + b.y + " · " + b.country.name + " · " + b.parts.length + " قطع · ممكن تغيّرت بعدها"));
+  const tot = el("div", "total");
+  tot.append(el("span", null, missing ? "المجموع" : "مجموع التجميعة كاملة"), el("b", null, money(total, b.country)));
+  top.append(left, tot);
+  card.append(top);
+  if (missing) card.append(el("p", "note", "المجموع بدون " + missing + " من القطع: ما كان لها سعر وقت الحفظ."));
+
+  const ul = el("ul", "rows");
+  for (const p of b.parts) {
+    const li = el("li");
+    li.append(el("span", "cat", p.cat ? data.cats[p.cat] : "قطعة"),
+              p.name ? el("span", "name", p.name) : el("span", "name gone", "قطعة ما عادت بقائمتنا (" + p.id + ")"),
+              el("span", "shop", p.shop ? (data.shops[p.shop] || p.shop) : ""),
+              isNaN(p.price) ? el("span", "price none", "ما لقينا سعر") : el("span", "price", money(p.price, b.country)));
+    ul.append(li);
+  }
+  card.append(ul);
+  out.append(card);
+  document.title = (named.length ? named.join(" + ") : "تجميعة") + " | دوّرلي";
+}
+
+if (typeof module !== "undefined") module.exports = { decode, fnv, money };   // node test hook
+else { addEventListener("hashchange", render); render(); }
+</script>
+</body>
+</html>
