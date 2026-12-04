@@ -94,8 +94,8 @@ label { display: block; font-weight: 600; margin-bottom: 6px; }
 <script src="bank.js"></script>
 <script src="logic.js"></script>
 <script>
-// shortcut: free public broker with no uptime promise, move to a paid or self-hosted one if it ever flakes
-const BROKER = 'wss://broker.emqx.io:8084/mqtt';
+// السيرفر: الشاشة تختاره (pickBroker في logic.js) ورقمه يمشي في الروابط ?b= ، والجوالات تقراه من الرابط
+let BI = OLD_BROKER;
 const topic = (code, x) => `darb-huruf/v1/${code}/${x}`;
 const app = document.getElementById('app');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -109,7 +109,7 @@ const newCode = () => randomText(6, 'ABCDEFGHJKMNPQRSTUVWXYZ23456789');
 const newId = () => randomText(16, 'abcdefghijklmnopqrstuvwxyz0123456789');
 // من اللانشر الصفحة ملف محلي والجوال ما يقدر يفتحه، فالكود يودّي للنسخة اللي على النت
 const SITE = location.protocol === 'file:' ? 'https://abdalruhman7.github.io/darb-al-huruf/' : location.origin + location.pathname;
-const joinUrl = code => `${SITE}?r=${code}`;
+const joinUrl = code => `${SITE}?r=${code}&b=${BI}`;
 const qrImg = text => { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createDataURL(8, 2); };
 
 // العدادات تتحدث هنا بدون إعادة رسم الشاشة، عشان ما يتقطع ضغط الجرس.
@@ -153,7 +153,7 @@ function keepAwake() {
 function connect(onConnect, onMessage) {
   if (typeof mqtt === 'undefined') { app.innerHTML = '<div class="page"><h1 class="brand">ما فيه نت</h1><p>اللعبة تحتاج إنترنت. تأكد من الاتصال وحدّث الصفحة.</p></div>'; return null; }
   const net = document.getElementById('net');
-  const c = mqtt.connect(BROKER, { clientId: 'darb_' + newId(), reconnectPeriod: 1000, connectTimeout: 8000 });
+  const c = mqtt.connect(BROKERS[BI], { clientId: 'darb_' + newId(), reconnectPeriod: 1000, connectTimeout: 8000 });
   c.on('connect', () => { net.hidden = true; onConnect(c); });
   c.on('offline', () => { net.hidden = false; });
   c.on('close', () => { net.hidden = false; });
@@ -189,15 +189,30 @@ const peopleHtml = (players, teams) => players.length
 const scoreHtml = v => `<div class="score"><span class="chip t0">${esc(v.teams[0])} ${+v.rounds[0] || 0}</span><span class="chip t1">${esc(v.teams[1])} ${+v.rounds[1] || 0}</span></div>`;
 
 // ---------- الشاشة (كمبيوتر أو تلفزيون): تشغل اللعبة وتعرض اللوحة والسؤال ----------
-const judgeUrl = (code, key) => `${SITE}?j=${code}&k=${key}`;
+const judgeUrl = (code, key) => `${SITE}?j=${code}&k=${key}&b=${BI}`;
 function screen() {
   keepAwake();
   let saved = store.get('darb-screen');
   if (saved && (!saved.s?.key || (saved.s.cells.length && saved.s.cells.length !== N * N))) saved = null;
+  // a running game stays on its broker (a game saved before ?b= existed was on the old one)
+  if (saved) return runScreen(saved, Number.isInteger(saved.b) && saved.b < BROKERS.length ? saved.b : OLD_BROKER);
+  if (typeof mqtt === 'undefined') return connect();
+  app.innerHTML = '<div class="page" style="text-align:center"><h1 class="brand">درب الحروف</h1><p class="mute">نجهّز اللعبة…</p></div>';
+  pickBroker((url, o) => mqtt.connect(url, o)).then(i => {
+    if (i >= 0) return runScreen(null, i);
+    app.innerHTML = '<div class="page" style="text-align:center"><h1 class="brand">درب الحروف</h1><p>السيرفرات مشغولة، جرّب بعد شوي</p><button class="primary" id="again">جرّب مرة ثانية</button></div>';
+    document.getElementById('again').onclick = () => location.reload();
+  });
+}
+function runScreen(saved, bi) {
+  BI = bi;
   const code = saved?.code || newCode();
   const s = saved?.s || newGame(['الصقور', 'الذيابة'], newId());
   let heardFx = s.fx.n, askJudge = !s.judge;
+  let needT = 0;
   const client = connect(c => { c.subscribe(topic(code, 'in')); commit(); }, d => {
+    // a phone just connected: send the state again, live (it may not get the retained copy). Bursts share one send.
+    if (d.k === 'need') { needT ||= setTimeout(() => { needT = 0; publishState(); }, 150); return; }
     if (d.k === 'join' && join(s, d)) commit();
     else if (d.k === 'buzz' && buzz(s, d.id)) commit();
     else if (d.k === 'cmd') {
@@ -211,13 +226,15 @@ function screen() {
 
   function commit() {
     if (s.fx.n !== heardFx) { heardFx = s.fx.n; play(s.fx.k); }
-    store.set('darb-screen', { code, s });
-    if (client.connected) {
-      client.publish(topic(code, 'state'), JSON.stringify(publicView(s)), { retain: true });
-      // الجواب يروح لقناة الحكم بس، ومفتاحها ما يعرفه إلا اللي صوّر كود الحكم
-      client.publish(topic(code, 'j/' + s.key), JSON.stringify({ q: s.q }), { retain: true });
-    }
+    store.set('darb-screen', { code, s, b: BI });
+    publishState();
     draw();
+  }
+  function publishState() {
+    if (!client.connected) return;
+    client.publish(topic(code, 'state'), JSON.stringify(publicView(s)), { retain: true });
+    // الجواب يروح لقناة الحكم بس، ومفتاحها ما يعرفه إلا اللي صوّر كود الحكم
+    client.publish(topic(code, 'j/' + s.key), JSON.stringify({ q: s.q }), { retain: true });
   }
   function reset() {
     store.del('darb-screen');
@@ -266,9 +283,15 @@ function screen() {
 
 // ---------- مساعدات الجوالات اللي تتابع الحالة ----------
 const validView = v => Array.isArray(v.teams) && Array.isArray(v.cells) && Array.isArray(v.players) && Array.isArray(v.rounds);
+// After subscribing, ask the screen for the state ("need"): it answers live, so this works even on a broker that keeps
+// no retained messages. Asked again every 3 s until a state arrives (the screen may not be on yet).
 function follow(code, onView, onReady, extraTopic, onExtra) {
-  return connect(c => { c.subscribe(extraTopic ? [topic(code, 'state'), extraTopic] : topic(code, 'state')); onReady?.(c); },
-    v => { if (validView(v)) onView(v); else if (onExtra && 'q' in v) onExtra(v); });
+  let seen = false;
+  const need = c => c.publish(topic(code, 'in'), JSON.stringify({ k: 'need' }));
+  const client = connect(c => { c.subscribe(extraTopic ? [topic(code, 'state'), extraTopic] : topic(code, 'state'), () => need(c)); onReady?.(c); },
+    v => { if (validView(v)) { seen = true; onView(v); } else if (onExtra && 'q' in v) onExtra(v); });
+  if (client) setInterval(() => { if (!seen && client.connected) need(client); }, 3000);
+  return client;
 }
 const waitingPage = code => `<div class="page" style="text-align:center"><h1 class="brand">درب الحروف</h1><p class="mute">ندور على الغرفة <span class="code">${esc(code)}</span>…<br>تأكد إن شاشة اللعبة مفتوحة.</p></div>`;
 
@@ -410,6 +433,7 @@ function player(code) {
 const params = new URLSearchParams(location.search);
 const valid = c => c && /^[A-Z0-9]{6}$/.test(c) ? c : null;
 const r = valid(params.get('r')), j = valid(params.get('j')), k = params.get('k');
+if (r || j) BI = brokerIndex(params.get('b'));
 if (j && k && /^[a-z0-9]{16}$/.test(k)) judgePhone(j, k); else if (r) player(r); else screen();
 </script>
 </body>

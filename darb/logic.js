@@ -194,4 +194,47 @@ function publicView(s, now = Date.now()) {
   };
 }
 
-if (typeof module !== 'undefined') module.exports = { N, neighbors, findPath, shuffled, newGame, newRound, pick, swapQuestion, buzz, expire, award, judge, backToBoard, clearCell, join, command, publicView };
+// ---------- السيرفر (MQTT) ----------
+// Free public brokers, no uptime promise, so never just one. The screen takes the first that passes a retained-message
+// self-test and puts its index in the links (?b=). APPEND ONLY: reordering sends phones of a running game elsewhere.
+// checked 2026-12-04: emqx accepted publishes but kept no retained messages for a while.
+const BROKERS = ['wss://test.mosquitto.org:8081/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt',
+  'wss://mqtt-dashboard.com:8884/mqtt'];
+const OLD_BROKER = 2; // links and saved games from before ?b= existed were all on emqx
+const brokerIndex = b => typeof b === 'string' && /^[0-9]$/.test(b) && +b < BROKERS.length ? +b : OLD_BROKER;
+
+// The screen publishes its state retained so a phone that opens late sees it at once. A broker that stays up but
+// keeps nothing breaks that, so test it: publish on one connection, read it back on a second one.
+// connect(url, opts) -> an mqtt.js client. Resolves when the retained message came back, rejects otherwise.
+function probeBroker(connect, url, t = { connect: 5000, probe: 4000 }) {
+  const topic = 'darb-huruf/v1/probe/' + Math.random().toString(36).slice(2, 12), token = Math.random().toString(36).slice(2);
+  const opts = () => ({ clientId: 'darb_' + Math.random().toString(36).slice(2, 14), clean: true, reconnectPeriod: 0, connectTimeout: t.connect });
+  let a, b, up = 0, done = false, timer;
+  return new Promise((ok, fail) => {
+    const end = err => {
+      if (done) return; done = true; clearTimeout(timer);
+      try { if (a?.connected) a.publish(topic, '', { retain: true }); } catch { } // wipe the probe
+      try { a?.end(false); } catch { } // not forced: lets the wipe go out first
+      try { b?.end(true); } catch { }
+      err ? fail(err) : ok();
+    };
+    timer = setTimeout(() => end(new Error('no-connect')), t.connect);
+    const both = () => {
+      if (++up < 2) return;
+      clearTimeout(timer); timer = setTimeout(() => end(new Error('no-retained')), t.probe);
+      a.publish(topic, token, { retain: true, qos: 1 }, () => b.subscribe(topic, { qos: 1 }));
+    };
+    try { a = connect(url, opts()); b = connect(url, opts()); } catch (e) { return end(e); }
+    for (const c of [a, b]) { c.on('error', () => { }); if (c.connected) both(); else c.once('connect', both); }
+    b.on('message', (tp, raw) => { if (tp === topic && String(raw) === token) end(); });
+  });
+}
+// Index of the first broker that passes, or -1 when every one fails.
+async function pickBroker(connect, urls = BROKERS, t) {
+  for (let i = 0; i < urls.length; i++) {
+    try { await probeBroker(connect, urls[i], t); return i; } catch { }
+  }
+  return -1;
+}
+
+if (typeof module !== 'undefined') module.exports = { BROKERS, OLD_BROKER, brokerIndex, probeBroker, pickBroker, N, neighbors, findPath, shuffled, newGame, newRound, pick, swapQuestion, buzz, expire, award, judge, backToBoard, clearCell, join, command, publicView };
