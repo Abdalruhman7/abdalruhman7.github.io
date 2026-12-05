@@ -87,9 +87,9 @@ No attribution is legally required; we credit the authors anyway. Licences check
 | count_tick_1 | sticks (one light wooden stick tap) |
 | eliminated_1 | piano (low minor second + timpani, first 1.5 s, faded) + inpiano (-6 dB, low thud) |
 | **Baloot projects (2026-12-05)** - the stronger the project, the bigger the hit | |
-| project_sira_1 | kenney chips-collide-1 + chip-lay-3 (-4 dB, 70 ms later): a light chip clink |
-| project_fifty_1 | palm (3.35 s slap, -3 dB) + kenney chips-stack-1 + chips-stack-4 (-3 dB, 160 ms later) |
-| project_hundred_1 | bang (2.25 s table bang) + kenney chips-handle-1 (-2 dB) + palm (1.4 s, -6 dB) |
+| project_sira_1 | hit (1.35 s table hit, -3 dB) + kenney chips-collide-1 (40 ms) + chip-lay-3 (-2 dB, 140 ms) |
+| project_fifty_1 | palm (3.35 s slap) + kenney chips-stack-1 (30 ms) + chips-stack-4 (180 ms) + chips-collide-1 (-3 dB, 320 ms) |
+| project_hundred_1 | bang (2.25 s table bang) + kenney chips-handle-1 + palm (1.4 s, -4 dB, 300 ms) + chips-stack-1 (-2 dB, 450 ms) |
 | project_400_1 | slam (table slam, things rattling) + fist (-4 dB) + kenney chips-handle-5 + chips-stack-1 (350 ms later) + piano (low piano + timpani boom, -4 dB) |
 
 Processing: high-pass/low-pass, layers lined up on their hit, tight head and tail, a soft clipper on the

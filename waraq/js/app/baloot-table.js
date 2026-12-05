@@ -71,9 +71,9 @@
     return { shown: by, result: { team: G.shown.team, text: text } };
   }
   // the strongest project's own sound: the bigger the project, the bigger the hit
-  function projSound(types) {
+  function projSound(types, delay) {
     var best = ['400', 'hundred', 'fifty', 'sira'].filter(function (t) { return types.indexOf(t) >= 0; })[0];
-    DW.sfx.play(best ? 'project_' + best : 'message_pop');
+    DW.sfx.play(best ? 'project_' + best : 'message_pop', delay || 0);
   }
   function myCalls(M) { // the dock's buttons from the engine's moves
     return myLegal(M).map(function (m) { return m.suit ? 'hokm2' : m.bid; });
@@ -420,9 +420,10 @@
         U.shown = shownOf(M.G); render(M);
         log(M, U.shown.result.text.replace(/\*\*/g, ''));
         return sleep(ms('decided'));
-      case 'projects-shown': // in trick 2, on this player's turn, before his card
+      case 'projects-shown': // in trick 2, on this player's turn, before his card: the cards go down with the project's sound
         U.shown = shownOf(M.G); render(M);
         DW.sfx.play('reveal_card');
+        projSound(ev.list.map(function (p) { return p.type; }), 120);
         log(M, said(ev.seat, 'عرض المشروع: ' + ev.list.map(function (p) { return PJ_AR[p.type]; }).join(' + ')));
         return sleep(ms('shown'));
       case 'accuse':
