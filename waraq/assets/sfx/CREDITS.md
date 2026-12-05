@@ -39,7 +39,7 @@ No attribution is legally required; we credit the authors anyway. Licences check
 | sticks | Wooden Stick Taps | GammaGool | https://freesound.org/s/855313/ | CC0 |
 | piano | Low Piano Minor 2nd + Timpani hit long resonance.wav | gabosen | https://freesound.org/s/319143/ | CC0 |
 | inpiano | Wood, Hit, Inside Piano, Very Low | VizAion | https://freesound.org/s/795634/ | CC0 |
-| kenney | Casino Audio 1.1 (card-place-1..4, card-slide-1/2/3/6, cards-pack-take-out-1/2, card-shove-1/2/3, card-fan-2, chip-lay-3) | Kenney Vleugels (kenney.nl) | https://kenney.nl/assets/casino-audio | CC0 |
+| kenney | Casino Audio 1.1 (card-place-1..4, card-slide-1/2/3/6, cards-pack-take-out-1/2, card-shove-1/2/3, card-fan-2, chip-lay-3, chips-collide-1, chips-stack-1/4, chips-handle-1/5) | Kenney Vleugels (kenney.nl) | https://kenney.nl/assets/casino-audio | CC0 |
 
 ## Files
 
@@ -86,6 +86,11 @@ No attribution is legally required; we credit the authors anyway. Licences check
 | card_flip_reveal_2 | flips (24.62 s) + kenney card-place-3 (-9 dB, on the snap) |
 | count_tick_1 | sticks (one light wooden stick tap) |
 | eliminated_1 | piano (low minor second + timpani, first 1.5 s, faded) + inpiano (-6 dB, low thud) |
+| **Baloot projects (2026-12-05)** - the stronger the project, the bigger the hit | |
+| project_sira_1 | kenney chips-collide-1 + chip-lay-3 (-4 dB, 70 ms later): a light chip clink |
+| project_fifty_1 | palm (3.35 s slap, -3 dB) + kenney chips-stack-1 + chips-stack-4 (-3 dB, 160 ms later) |
+| project_hundred_1 | bang (2.25 s table bang) + kenney chips-handle-1 (-2 dB) + palm (1.4 s, -6 dB) |
+| project_400_1 | slam (table slam, things rattling) + fist (-4 dB) + kenney chips-handle-5 + chips-stack-1 (350 ms later) + piano (low piano + timpani boom, -4 dB) |
 
 Processing: high-pass/low-pass, layers lined up on their hit, tight head and tail, a soft clipper on the
 spike of the slaps, bangs, gunshot and metal clicks (at most 3-5 dB), and a peak limiter set to -3 dBFS (MP3s a further -0.6 dB).

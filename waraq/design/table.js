@@ -19,7 +19,7 @@
    Baloot (kind:'baloot'): buyCard:'JH' (المشترى face-up in the centre while buying),
      bidding:{round:1|2, said:{seat:'sun'|'hokm'|'ashkal'|'pass'|'hokm2'}, allowed:[...]},
      contract:{mode:'sun'|'hokm', suit, buyer:seat, double:0|2|3|4|'qahwa', locked:bool},  abnat:[us,them] (this round),
-     projects:{canDeclare, canBaloot, shown:{seat:[{name,cards}]}, result:{team, text}}
+     projects:{canDeclare, canBaloot, canEka, ekaOn, shown:{seat:[{name,cards}]}, result:{team, text}}
    Hand (kind:'hand'): see the «الهند» block near the end (DW.handUI) for the state and the callbacks.
      scores:[us, them], tricks:[us, them],                   // team 0 = my team
      hand:[{c:'KH', ok:true}],                               // ok=false greys a card that cannot be played now
@@ -173,6 +173,7 @@
     if (st.kind === 'madaq') parts.push(['mres', madaqResultHTML(st)]);
     parts.push(['contract', contractHTML(st) || '<div hidden></div>']);
     parts.push(['actions', '<div class="tbl-actions">' + (st.kind === 'madaq' ? '<button class="btn btn-ghost btn-accuse mladb" data-act="ladder">' + ic('i-star') + 'ترتيب القوة</button>' : '') + (st.projects && st.projects.canBaloot ? '<button class="btn btn-gold btn-accuse" data-act="baloot">' + ic('i-star') + 'بلوت</button>' : '') +
+      (st.projects && st.projects.canEka ? '<button class="btn ' + (st.projects.ekaOn ? 'btn-gold' : 'btn-felt') + ' btn-accuse" data-act="eka" aria-pressed="' + !!st.projects.ekaOn + '">' + ic('i-star') + 'إكّة</button>' : '') +
       (st.projects && st.projects.canDeclare ? '<button class="btn btn-felt btn-accuse" data-act="projects">' + ic('i-cards') + 'مشاريع</button>' : '') +
       (st.kind === 'hand' ? '<button class="btn btn-ghost btn-accuse sortb" data-h="sort-runs" title="رتّب يدك سلاسل">رتّب سلاسل</button>' +
         '<button class="btn btn-ghost btn-accuse sortb" data-h="sort-sets" title="رتّب يدك أنواع">رتّب أنواع</button>' : '') +
@@ -545,9 +546,9 @@
   /* Buying dock. state.bidding = {round:1|2, said, allowed:['sun','hokm','ashkal','pass'] (round 1) or ['sun','hokm2','pass'] (round 2)}.
      Round 2 «حكم ثاني» opens three suit coins (never the buy-card suit). onBid({call, suit?}). Calls not in `allowed` are disabled. */
   DW.ui.showBalootBid = function (st, onBid, root) {
-    var b = st.bidding || {}, r2 = b.round === 2, allowed = b.allowed || (r2 ? ['sun', 'hokm2', 'pass'] : ['sun', 'hokm', 'ashkal', 'pass']);
+    var b = st.bidding || {}, r2 = b.round === 2, allowed = b.allowed || (r2 ? ['sun', 'hokm2', 'ashkal', 'pass'] : ['sun', 'hokm', 'ashkal', 'pass']);
     var cb = once(function (v) { DW.ui.hide('bid'); onBid && onBid(v); }), buySuit = st.buyCard && st.buyCard.slice(-1);
-    var calls = r2 ? ['sun', 'hokm2', 'pass'] : ['sun', 'hokm', 'ashkal', 'pass'];
+    var calls = r2 ? ['sun', 'hokm2', 'ashkal', 'pass'] : ['sun', 'hokm', 'ashkal', 'pass'];
     var tf = turnFrac(st), left = ((st.turnTime || 20) * tf).toFixed(2);
     var sub = { sun: 'بدون حكم', hokm: 'الحكم ' + (buySuit ? SUIT_AR[buySuit] : ''), ashkal: 'خويك ياخذه', pass: 'أطوف', hokm2: 'اختر النوع' };
     var h = '<div class="dock bid-dock bal-dock">' + (st.turnDeadline ? '<div class="dock-timer"><b style="--f0:' + tf.toFixed(3) + ';animation-duration:' + left + 's"></b></div>' : '') +
@@ -586,7 +587,7 @@
      onPick({raise:true, locked?}) or onPick({raise:false}). The doubler picks مقفول/مفتوح at دبل and فور (askLock). */
   var LV = [2, 3, 4, 'qahwa'], LV_AR = { 2: 'دبل', 3: 'ثري', 4: 'فور', qahwa: 'قهوة' }, LV_X = { 2: '×2', 3: '×3', 4: '×4', qahwa: 'الصكّة' };
   DW.ui.showDouble = function (data, onPick, root) {
-    var st = DW.ui.state, cb = once(function (v) { DW.ui.hide('double'); onPick && onPick(v); }), lock = true;
+    var st = DW.ui.state, cb = once(function (v) { DW.ui.hide('double'); onPick && onPick(v); }), lock = false; // open unless the doubler asks to lock (federation 7-5)
     var steps = data.mode === 'sun' ? [2] : LV, done = {};
     (data.chain || []).forEach(function (c) { done[c.level] = c; });
     var h = '<div class="dock dbl-dock"><div class="dock-head"><h3>' + (data.next ? LV_AR[data.next] + '؟' : 'الدبل') + '</h3><span class="grow"></span><span class="sub">' +
@@ -598,7 +599,7 @@
     });
     h += '</div>';
     if (data.next && data.me) {
-      h += '<div class="dbl-acts">' + (data.askLock ? '<div class="seg lockseg"><button class="on" data-l="1">مقفول</button><button data-l="0">مفتوح</button></div>' : '<span class="grow"></span>') +
+      h += '<div class="dbl-acts">' + (data.askLock ? '<div class="seg lockseg"><button data-l="1">مقفول</button><button class="on" data-l="0">مفتوح</button></div>' : '<span class="grow"></span>') +
         '<button class="btn btn-ghost btn-sm" data-a="no">لا، كمّل</button><button class="btn btn-red" data-a="yes">' + LV_AR[data.next] + ' ' + LV_X[data.next] + '</button></div>' +
         (data.next === 'qahwa' ? '<div class="sub q">قهوة: اللي يفوز بهالجولة يفوز بالصكّة كلها</div>' : data.askLock ? '<div class="sub q">مقفول: ما أحد يفتح بالحكم إلا إذا ما عنده غيره</div>' : '');
     }

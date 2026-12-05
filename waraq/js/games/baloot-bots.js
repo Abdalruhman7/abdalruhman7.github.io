@@ -36,7 +36,9 @@
     return sc + Math.max(0, n - 3) * 0.6;
   }
   // Thresholds from head-to-head self-play against the previous values (hokm 5.4 -> 4.8 won 53 % of 1500 matches).
-  var T = { sun: 5.2, hokm: 4.8, double: { hokm: 6.5, sun: 7 }, three: 9, four: 10, qahwa: 11, jLen: 4 };
+  // Doubles on 5 cards (2026-12-05): hokm 6.5 -> 8 and jLen 4 -> 5 (x 5/8 in chooseDouble) brought doubled hokm back to the
+  // 8-card numbers - about 1 round in 360, the buyer makes ~53 % (6.5/4 on 5 cards: 1 in 27, buyer made 65 %).
+  var T = { sun: 5.2, hokm: 4.8, double: { hokm: 8, sun: 7 }, three: 9, four: 10, qahwa: 11, jLen: 5 };
 
   function find(legal, f) { return legal.filter(f)[0]; }
   function chooseBid(v, legal) {
@@ -51,12 +53,13 @@
     legal.forEach(function (m) { if (m.suit) { var e = hokmScore(withBuy, m.suit); if (!best || e > best.e) best = { m: m, e: e }; } });
     return best && best.e >= T.hokm ? best.m : has('pass');
   }
+  // Doubles are said on the first 5 cards (6 for the buyer): the 8-card thresholds scale with the hand.
   function chooseDouble(v, legal) {
-    var e = v.mode === 'hokm' ? hokmScore(v.hand, v.trump) : sunScore(v.hand);
-    var need = v.level === 1 ? T.double[v.mode] : v.level === 2 ? T.three : v.level === 3 ? T.four : T.qahwa;
+    var e = v.mode === 'hokm' ? hokmScore(v.hand, v.trump) : sunScore(v.hand), f = v.hand.length / 8;
+    var need = (v.level === 1 ? T.double[v.mode] : v.level === 2 ? T.three : v.level === 3 ? T.four : T.qahwa) * f;
     // the buyer lacks the trump J and we hold length: measured 66 % buyer failure (doubling pays above ~64 %)
     var nt = v.hand.filter(function (c) { return C.suit(c) === v.trump; }).length;
-    if (v.level === 1 && v.mode === 'hokm' && team(v.seat) !== team(v.buyer) && v.hand.indexOf(v.trump + 'J') >= 0 && nt >= T.jLen) need = 0;
+    if (v.level === 1 && v.mode === 'hokm' && team(v.seat) !== team(v.buyer) && v.hand.indexOf(v.trump + 'J') >= 0 && nt >= Math.ceil(T.jLen * f)) need = 0;
     var take = legal.filter(function (m) { return m.double !== 'pass' && m.locked !== false; })[0]; // a doubler locks
     return e >= need && take ? take : legal[0];
   }
@@ -75,8 +78,9 @@
       var lead = C.suit(P[start].card);
       if (C.suit(p.card) === lead) return;
       voids[p.seat][lead] = 1;
-      // off-suit and no trump where the rules wanted one: he has none (cheats aside)
-      if (v.mode === 'hokm' && !B.isTrump(p.card, v) && B.ruleCards(v, p.seat, [p.card, v.trump + 'J'], i).indexOf(p.card) < 0) voids[p.seat][v.trump] = 1;
+      // off-suit and no trump where the rules wanted ANY trump: he has none (cheats aside). The lowest trump as the test
+      // card, so a skipped under-ruff (allowed) proves nothing.
+      if (v.mode === 'hokm' && !B.isTrump(p.card, v) && B.ruleCards(v, p.seat, [p.card, v.trump + '7'], i).indexOf(p.card) < 0) voids[p.seat][v.trump] = 1;
     });
     var others = [1, 2, 3].map(function (k) { return (me + k) % 4; });
     var later = others.slice(0, 3 - v.trick.length);
@@ -202,7 +206,7 @@
       var rule = B.ruleCards(v, v.seat, v.hand), Tb = makeTable(v);
       var card = (rng && cheatCard(v, rule, rng, DW.bot.baloot.cheatRate)) ||
         (v.trick.length ? followCard(v, rule, Tb) : leadCard(v, rule, Tb));
-      return withDeclare(legal, card, true);
+      return find(legal, function (m) { return m.card === card && m.eka; }) || withDeclare(legal, card, true); // a true «إكّة» frees the partner: always say it
     },
     accuse: makeAccuse(0.75)
   };
@@ -222,7 +226,7 @@
       if (v.phase === 'review') return legal[0];
       var rule = B.ruleCards(v, v.seat, v.hand), illegal = v.hand.filter(function (c) { return rule.indexOf(c) < 0; });
       var card = illegal.length && rng.next() < 0.03 ? rng.pick(illegal) : rng.pick(rule);
-      return withDeclare(legal, card, rng.next() < 0.5);
+      return (rng.next() < 0.5 && find(legal, function (m) { return m.card === card && m.eka; })) || withDeclare(legal, card, rng.next() < 0.5);
     },
     accuse: makeAccuse(0.3)
   };

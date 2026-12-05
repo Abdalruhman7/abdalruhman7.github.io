@@ -8,14 +8,14 @@
   var NAMES = ['ماردوك', 'سالم', 'بو خالد', 'نوف'];
   var TURN_S = 30, BOT_TURN_S = 20, ACCUSE_S = 12;
   // Pacing (ms; second column = reduced motion): kout-table.js's T table (owner-approved), copied as is, plus three
-  // Baloot-only steps (buyFly, double, shown). Keep the shared keys in step with kout-table.js.
+  // Baloot-only steps (buyFly, double, shown, declare). Keep the shared keys in step with kout-table.js.
   var PACE = {
     shuffle: [600, 300], dealGap: [28, 14], dealFly: [300, 170], dealSettle: [360, 160], fanIn: [320, 140],
     throwMe: [240, 180], throwBot: [360, 180], afterPlay: [70, 40],
     botPlay: [350, 300], botFirst: [120, 0], botBid: [400, 300],
     bidStep: [260, 150], contract: [480, 300], trump: [520, 300], decided: [180, 100],
     trickRest: [550, 350], sweep: [320, 180], afterSweep: [220, 120], roundSheet: [200, 100], accusing: [1000, 500], toast: [2000, 2000],
-    buyFly: [420, 0], double: [1100, 400], shown: [700, 300]
+    buyFly: [420, 0], double: [1100, 400], shown: [700, 300], declare: [500, 250]
   };
   var DBL = { 2: 'double', 3: 'three', 4: 'four', 5: 'qahwa' }, DBL_AR = { double: 'دبل', three: 'ثري', four: 'فور', qahwa: 'قهوة' }, DBL_UI = { 1: 0, 2: 2, 3: 3, 4: 4, 5: 'qahwa' };
   var PJ_AR = { sira: 'سرا', fifty: 'خمسين', hundred: 'مية', '400': 'أربعمية' };
@@ -62,13 +62,18 @@
       shown: G.shown && G.plays.length < 8 ? shownOf(G) : null
     };
   }
+  // G.shown: compared after trick 1 (team, top, beaten); its list grows in trick 2 as each winner shows his own on his turn
   function shownOf(G) {
-    var by = {};
+    var by = {}, top = G.shown.top, lost = G.shown.beaten[0];
     G.shown.list.forEach(function (p) { (by[p.seat] = by[p.seat] || []).push({ name: PJ_AR[p.type], cards: p.cards.map(imgId) }); });
-    var best = G.shown.list.slice().sort(function (a, b) { return b.value - a.value; })[0], lost = G.shown.beaten[0];
-    var text = 'المشاريع **' + teamWord(G.shown.team) + '**' + (!lost ? '' : lost.type === best.type ? ' — ' + PJ_AR[best.type] + ' بـ' + PJ_AR[lost.type] + '، والأعلى ورقة يغلب'
-      : ' — ال' + PJ_AR[best.type] + ' أعلى من ال' + PJ_AR[lost.type]);
+    var text = 'المشاريع **' + teamWord(G.shown.team) + '**' + (!lost ? '' : lost.type === top ? ' — ' + PJ_AR[top] + ' بـ' + PJ_AR[lost.type] + '، والأعلى ورقة يغلب'
+      : ' — ال' + PJ_AR[top] + ' أعلى من ال' + PJ_AR[lost.type]);
     return { shown: by, result: { team: G.shown.team, text: text } };
+  }
+  // the strongest project's own sound: the bigger the project, the bigger the hit
+  function projSound(types) {
+    var best = ['400', 'hundred', 'fifty', 'sira'].filter(function (t) { return types.indexOf(t) >= 0; })[0];
+    DW.sfx.play(best ? 'project_' + best : 'message_pop');
   }
   function myCalls(M) { // the dock's buttons from the engine's moves
     return myLegal(M).map(function (m) { return m.suit ? 'hokm2' : m.bid; });
@@ -90,9 +95,15 @@
       toast: null, muted: DW.sfx.muted, bubble: M.bubble, chat: M.chat, reactOpen: M.reactOpen
     };
     if (U.bidding) st.bidding = { round: U.bidding.round, said: U.bidding.said, allowed: U.turn === 0 ? myCalls(M) : [] };
-    st.projects = { canDeclare: canDeclare(M), canBaloot: false, shown: U.shown && U.shown.shown, result: U.shown && U.shown.result };
+    var eka = ekaCards(M);
+    st.projects = { canDeclare: canDeclare(M), canBaloot: false, canEka: eka.length > 0, ekaOn: !!M.eka && eka.length > 0, shown: U.shown && U.shown.shown, result: U.shown && U.shown.result };
     st.cheat = { canAccuse: G.phase === 'play' && !G.settled && G.plays.length > 0 };
     return st;
+  }
+  // «إكّة»: my lead in hokm with a non-ace side card that is the highest left (the engine offers {card, eka:true})
+  function ekaCards(M) {
+    if (M.U.turn !== 0 || M.G.phase !== 'play' || M.busy) return [];
+    return myLegal(M).filter(function (m) { return m.eka; }).map(function (m) { return m.card; });
   }
   function canDeclare(M) { var G = M.G; return G.phase === 'play' && G.plays.length < 4 && !!G.avail && G.avail[0].length > 0 && G.hands[0].length === 8; }
   function render(M) {
@@ -367,9 +378,9 @@
       case 'projects':
         bubble(M, ev.seat, ev.types.map(function (t) { return PJ_AR[t]; }).join(' + '));
         log(M, said(ev.seat, 'مشروع ' + ev.types.map(function (t) { return PJ_AR[t]; }).join(' + ')));
-        DW.sfx.play('message_pop');
+        projSound(ev.types);
         render(M);
-        return null;
+        return sleep(ms('declare'));
       case 'play': {
         var lead = U.trick.length ? C.suit(U.trick[0].card) : null, trump = M.G.mode === 'hokm' ? M.G.trump : null;
         var ruff = !!lead && lead !== trump && C.suit(ev.card) === trump;
@@ -378,7 +389,7 @@
           if (ev.seat === 0) U.hand.splice(U.hand.indexOf(ev.card), 1);
           U.trick.push({ seat: ev.seat, card: ev.card });
           render(M);
-          if (ev.eka && M.G.mode === 'hokm' && ev.seat !== 0) bubble(M, ev.seat, 'إكه');
+          if (ev.eka) { bubble(M, ev.seat, 'إكّة'); log(M, said(ev.seat, 'إكّة')); }
           return sleep(ms('afterPlay'));
         });
       }
@@ -405,10 +416,14 @@
           toast(M, '**' + (ev.team === 0 ? 'أكلة لنا' : 'أكلة لهم') + '** +' + ev.points + (ev.last ? ' (الأرض)' : ''));
           return sleep(ms('afterSweep'));
         });
-      case 'projects-shown':
+      case 'projects-won': // compared after trick 1: who takes the projects (cards come out in trick 2)
+        U.shown = shownOf(M.G); render(M);
+        log(M, U.shown.result.text.replace(/\*\*/g, ''));
+        return sleep(ms('decided'));
+      case 'projects-shown': // in trick 2, on this player's turn, before his card
         U.shown = shownOf(M.G); render(M);
         DW.sfx.play('reveal_card');
-        log(M, U.shown.result.text.replace(/\*\*/g, ''));
+        log(M, said(ev.seat, 'عرض المشروع: ' + ev.list.map(function (p) { return PJ_AR[p.type]; }).join(' + ')));
         return sleep(ms('shown'));
       case 'accuse':
         return verdict(M, ev);
@@ -469,7 +484,9 @@
   function find(legal, f) { return legal.filter(f)[0]; }
   function playMine(M, card) {
     var legal = myLegal(M);
-    var mv = (M.declare && find(legal, function (m) { return m.card === card && m.declare; })) || find(legal, function (m) { return m.card === card && !m.declare; });
+    var mv = (M.declare && find(legal, function (m) { return m.card === card && m.declare; })) || (M.eka && find(legal, function (m) { return m.card === card && m.eka; })) ||
+      find(legal, function (m) { return m.card === card && !m.declare && !m.eka; });
+    M.eka = false;
     if (mv) act(M, 0, mv);
   }
   function openProjects(M) {
@@ -536,6 +553,12 @@
         if (k === 'leave') { M.hooks.onExit(); return; }
         if (k === 'accuse') { openAccuse(M); return; }
         if (k === 'projects') { if (canDeclare(M)) openProjects(M); return; }
+        if (k === 'eka') {
+          var ek = ekaCards(M); if (!ek.length) return;
+          M.eka = !M.eka; DW.sfx.play('ui_click');
+          toast(M, M.eka ? '**إكّة** — نزّل ' + ek.map(function (c) { return ({ K: 'شايب', Q: 'بنت', J: 'ولد' }[C.rank(c)] || C.rank(c)) + ' ' + DW.suitName(C.suit(c)); }).join(' أو ') + '، وخويك ما يلزمه يقطع' : 'بدون إكّة');
+          render(M); return;
+        }
         if (k === 'chat') { M.chat.open = !M.chat.open; M.chat.unread = 0; M.reactOpen = false; }
         if (k === 'react') M.reactOpen = !M.reactOpen;
         DW.sfx.play('ui_click');

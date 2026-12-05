@@ -1,7 +1,7 @@
 // Saudi Baloot on the engine interface. Rules: RULES-BALOOT.md (owner-approved 2026-11-30).
 // Seats 0..3 in play order (counter-clockwise); team = seat % 2, partner sits opposite. "Dealer's right" = dealer + 1.
 // Moves: {bid:'pass'|'hokm'|'sun'|'ashkal'|'kawesh'} (round 2 hokm: {bid:'hokm', suit}) | {double:'pass'|'double'|'three'|
-//   'four'|'qahwa'[, locked]} | {card[, declare:true]} | {accuse:{play, proof|proofCard}} | {next:true}.
+//   'four'|'qahwa'[, locked]} | {card[, declare:true | eka:true]} | {accuse:{play, proof|proofCard}} | {next:true}.
 // Cheating as in Kout (RULES-KOUT.md «القيد / الكشف»): in play any card of your hand goes; a rule break is recorded only in the
 // hidden s.cheats, and only an opponent's call can punish it. Bidding, doubles and projects stay strict. After a round: phase
 // 'review' (hands public, calls still open) until {next:true}.
@@ -35,12 +35,18 @@
     for (var i = 1; i < trick.length; i++) if (power(trick[i].card, s, lead) > power(trick[w].card, s, lead)) w = i;
     return w;
   }
-  // «إكه»: plays[start] leads the highest card still out of a non-trump suit (the program says it by itself).
+  // «إكه»: plays[start] leads the highest card still out of a non-trump suit. Whether it was SAID is plays[start].eka.
   function isEka(s, plays, start) {
     var c = plays[start].card, su = C.suit(c), gone = {};
     if (isTrump(c, s)) return false;
     for (var i = 0; i < start; i++) gone[plays[i].card] = 1;
     return SUN_ORDER.slice(SUN_ORDER.indexOf(C.rank(c)) + 1).every(function (r) { return gone[su + r]; });
+  }
+  // The «إكّة» call (owner 2026-12-05; pagat, elblot): optional, hokm only, by the leader on a non-trump card that is the
+  // highest left in its suit, not the ace (an ace frees the partner anyway). Only a true one is offered (no false calls).
+  function ekaOk(s, card) {
+    var n = s.plays.length;
+    return s.mode === 'hokm' && n % 4 === 0 && C.rank(card) !== 'A' && isEka(s, s.plays.concat([{ card: card }]), n);
   }
   // The cards the rules allow for the play after the first n plays (default: all), cheating aside. Works on state and view.
   // Rule sets are "first non-empty filter of the hand", so card c is illegal whenever ruleCards(.., [c, p], n) drops c:
@@ -63,10 +69,11 @@
     }
     if (fol.length) return fol;
     if (!T || !trumps.length) return hand.slice();
-    // void in a side suit: must ruff, except when the partner holds the trick with the ace / his «إكه», or you are 4th behind him
-    if (mate && ((C.rank(best) === 'A' && !isTrump(best, s)) || (w === 0 && isEka(s, plays, start)) || trick.length === 3)) return hand.slice();
-    var hi2 = !mate && isTrump(best, s) ? higher(trumps) : [];
-    return hi2.length ? hi2 : trumps; // over-ruff an opponent if you can, else any trump
+    // void in a side suit: must ruff, except when the partner holds the trick with the ace / his SAID «إكّة», or you are 4th behind him
+    if (mate && ((C.rank(best) === 'A' && !isTrump(best, s)) || (w === 0 && trick[0].eka) || trick.length === 3)) return hand.slice();
+    // an opponent already ruffed: over-ruff if you can, else any card - under-ruffing is never forced (pagat, jawaker; owner 2026-12-05)
+    if (!mate && isTrump(best, s)) { var hi2 = higher(trumps); return hi2.length ? hi2 : hand.slice(); }
+    return trumps;
   }
 
   // ---- projects (مشاريع) ----
@@ -183,7 +190,9 @@
     var m = [{ bid: 'pass' }];
     if (s.bidRound === 2) {
       if (!s.hokm2) C.SUITS.forEach(function (x) { if (x !== C.suit(s.buyCard)) m.push({ bid: 'hokm', suit: x }); });
-      return m.concat([{ bid: 'sun' }]);
+      m.push({ bid: 'sun' });
+      if (pos(s, seat) >= 2 && C.rank(s.buyCard) !== 'A') m.push({ bid: 'ashkal' }); // owner 2026-12-05 (federation, elblot)
+      return m;
     }
     if (s.stage === 'confirm') return [{ bid: 'hokm' }, { bid: 'sun' }];
     if (s.stage !== 'open') return m.concat([{ bid: 'sun' }]); // 'sun' (higher priority may take a sun) / 'late' (passers before a hokm)
@@ -201,7 +210,7 @@
     if (b === 'kawesh') { ev.push({ type: 'kawesh', seat: seat, hand: s.hands[seat].slice() }); return redeal(s, ev, 'kawesh'); }
     s.queue.shift();
     if (s.bidRound === 2) {
-      if (b === 'sun') return contract(s, seat, 'sun', null, false, ev);
+      if (b === 'sun' || b === 'ashkal') return contract(s, seat, 'sun', null, b === 'ashkal', ev);
       if (b === 'hokm') s.hokm2 = { seat: seat, suit: m.suit };
       if (s.queue.length) return nextSpeaker(s);
       if (s.hokm2) return contract(s, s.hokm2.seat, 'hokm', s.hokm2.suit, false, ev);
@@ -222,17 +231,15 @@
     if (s.hokmBy >= 0) { s.stage = 'confirm'; s.queue = [s.hokmBy]; return nextSpeaker(s); }
     s.bidRound = 2; s.stage = 'open'; s.queue = speakers(s); nextSpeaker(s);
   }
+  // The doubles are said right after the buy, on the first 5 cards (the buyer also holds the buy card); the rest is dealt
+  // after them (owner 2026-12-05: «قبل لا تستلم أوراقك الثلاث يطلع الدبل»).
   function contract(s, seat, mode, trump, ashkal, ev) {
-    var buyer = ashkal ? (seat + 2) % 4 : seat, order = [];
+    var buyer = ashkal ? (seat + 2) % 4 : seat;
     s.mode = mode; s.trump = trump; s.buyer = buyer; s.ashkal = ashkal; s.queue = [];
     s.hands[buyer].push(s.buyCard);
-    speakers(s).forEach(function (x) { for (var j = x === buyer ? 2 : 3; j > 0; j--) { s.hands[x].push(s.stock.shift()); order.push(x); } });
     ev.push({ type: 'contract', seat: seat, buyer: buyer, team: team(buyer), mode: mode, trump: trump, ashkal: ashkal, round: s.bidRound, buyCard: s.buyCard });
-    ev.push({ type: 'deal', round: s.round, dealer: s.dealer, stage: 2, order: order });
-    s.start = s.hands.map(function (h) { return h.slice(); });
-    s.avail = s.hands.map(function (h) { return findProjects(h, mode); });
     s.phase = 'double';
-    var bt = team(buyer), sunOk = s.scores[bt] > 100 && s.scores[1 - bt] < 100; // sun: one double, only for the team under 100
+    var bt = team(buyer), sunOk = s.scores[bt] > 100 && s.scores[1 - bt] <= 100; // sun: one double, only for the team at 100 or under (federation 7-2)
     s.queue = mode === 'hokm' || sunOk ? speakers(s).filter(function (x) { return team(x) !== bt; }) : [];
     if (!s.queue.length) return startPlay(s, ev);
     nextSpeaker(s);
@@ -256,21 +263,38 @@
     if (s.mode === 'sun' || s.level === 5) return startPlay(s, ev);
     s.queue = [s.level % 2 === 0 ? s.buyer : s.doubler]; nextSpeaker(s);
   }
+  function dealRest(s, ev) {
+    var order = [];
+    speakers(s).forEach(function (x) { for (var j = x === s.buyer ? 2 : 3; j > 0; j--) { s.hands[x].push(s.stock.shift()); order.push(x); } });
+    ev.push({ type: 'deal', round: s.round, dealer: s.dealer, stage: 2, order: order });
+    s.start = s.hands.map(function (h) { return h.slice(); });
+    s.avail = s.hands.map(function (h) { return findProjects(h, s.mode); });
+  }
   function startPlay(s, ev) {
+    dealRest(s, ev);
     s.phase = 'play'; s.queue = []; s.turn = (s.dealer + 1) % 4; // first trick: dealer's right, always
     ev.push({ type: 'play-start', mode: s.mode, trump: s.trump, buyer: s.buyer, level: s.level, locked: s.locked, leader: s.turn });
   }
-  function showProjects(s, ev) {
-    var P = compareProjects(s.decl, s.dealer);
+  // After trick 1 the declarations are compared (no cards yet): 'projects-won'. In trick 2 each player of that team shows his
+  // own projects on his turn, before his card: 'projects-shown' (pagat; elblot: «الكشف» at his turn before he plays).
+  function compareDeclared(s, ev) {
+    var P = compareProjects(s.decl, s.dealer), top = null;
     if (P.team < 0) return;
-    s.shown = { team: P.team, list: [], beaten: [] };
+    s.shown = { team: P.team, list: [], beaten: [], top: null };
     s.decl.forEach(function (list, seat) {
       (list || []).forEach(function (p) {
-        if (team(seat) === P.team) s.shown.list.push({ seat: seat, type: p.type, cards: p.cards.slice(), value: p.value });
-        else s.shown.beaten.push({ seat: seat, type: p.type });
+        if (team(seat) !== P.team) s.shown.beaten.push({ seat: seat, type: p.type });
+        else if (!top || p.key > top.key) top = p;
       });
     });
-    ev.push({ type: 'projects-shown', team: P.team, list: DW.engine.clone(s.shown.list), beaten: DW.engine.clone(s.shown.beaten) });
+    s.shown.top = top.type;
+    ev.push({ type: 'projects-won', team: P.team, top: top.type, beaten: DW.engine.clone(s.shown.beaten) });
+  }
+  function showOwn(s, seat, ev) {
+    if (!s.shown || team(seat) !== s.shown.team || !s.decl[seat] || !s.decl[seat].length) return;
+    var mine = s.decl[seat].map(function (p) { return { seat: seat, type: p.type, cards: p.cards.slice(), value: p.value }; });
+    Array.prototype.push.apply(s.shown.list, mine);
+    ev.push({ type: 'projects-shown', seat: seat, team: s.shown.team, list: DW.engine.clone(mine) });
   }
   function settle(s, loser) {
     var P = compareProjects(s.decl, s.dealer);
@@ -333,12 +357,13 @@
   function stepPlay(s, seat, m, ev) {
     var hand = s.hands[seat], i = s.plays.length, leading = !s.trick.length;
     if (ruleCards(s, seat, hand).indexOf(m.card) < 0) s.cheats[i] = 1;
+    if (i >= 4 && i < 8) showOwn(s, seat, ev);
     if (m.declare) { s.decl[seat] = s.avail[seat]; ev.push({ type: 'projects', seat: seat, types: s.decl[seat].map(function (p) { return p.type; }) }); }
     hand.splice(hand.indexOf(m.card), 1);
-    s.plays.push({ seat: seat, card: m.card, follow: leading ? null : s.lead });
+    s.plays.push(m.eka ? { seat: seat, card: m.card, follow: null, eka: true } : { seat: seat, card: m.card, follow: leading ? null : s.lead });
     s.trick.push({ seat: seat, card: m.card });
     if (leading) s.lead = C.suit(m.card);
-    ev.push({ type: 'play', seat: seat, card: m.card, lead: s.lead, eka: leading && isEka(s, s.plays, i) });
+    ev.push({ type: 'play', seat: seat, card: m.card, lead: s.lead, eka: !!m.eka });
     if (s.mode === 'hokm' && C.suit(m.card) === s.trump && (C.rank(m.card) === 'K' || C.rank(m.card) === 'Q')) {
       var other = s.trump + (C.rank(m.card) === 'K' ? 'Q' : 'K'); // بلوت: said when the second of K+Q of trump goes down
       if (s.start[seat].indexOf(other) >= 0 && hand.indexOf(other) < 0) { s.baloot[team(seat)] += 2; s.balootBy.push(seat); ev.push({ type: 'baloot', seat: seat }); }
@@ -349,7 +374,7 @@
     s.raw[team(w)] += pts; s.tricks[team(w)]++;
     ev.push({ type: 'trick-won', seat: w, team: team(w), cards: DW.engine.clone(s.trick), points: pts, last: last, tricks: s.tricks.slice(), raw: s.raw.slice() });
     s.trick = []; s.lead = null; s.turn = w;
-    if (s.plays.length === 4) showProjects(s, ev);
+    if (s.plays.length === 4) compareDeclared(s, ev);
     if (last) endRound(s, null, ev);
   }
 
@@ -376,7 +401,7 @@
       if (s.phase === 'double') return doubleMoves(s);
       if (s.phase === 'review') return [{ next: true }];
       var dec = s.plays.length < 4 && s.avail[seat].length > 0, m = [];
-      s.hands[seat].forEach(function (c) { m.push({ card: c }); if (dec) m.push({ card: c, declare: true }); });
+      s.hands[seat].forEach(function (c) { m.push({ card: c }); if (dec) m.push({ card: c, declare: true }); if (ekaOk(s, c)) m.push({ card: c, eka: true }); });
       return m; // any card: cheating is allowed, calls punish it
     },
     step: function (s, seat, m) {
@@ -403,7 +428,7 @@
   };
 
   DW.baloot = { DECK: DECK, TARGET: TARGET, SUN_ORDER: SUN_ORDER, TRUMP_ORDER: TRUMP_ORDER, team: team, pos: pos, isTrump: isTrump,
-    power: power, points: points, trickWinner: trickWinner, isEka: isEka, ruleCards: ruleCards, findProjects: findProjects,
+    power: power, points: points, trickWinner: trickWinner, isEka: isEka, ekaOk: ekaOk, ruleCards: ruleCards, findProjects: findProjects,
     compareProjects: compareProjects, convert: convert, roundPoints: roundPoints };
   DW.engine.games.baloot = DW.engine.define(spec);
   if (typeof module !== 'undefined') module.exports = DW.engine.games.baloot;
