@@ -6,7 +6,11 @@
   var DW = root.DW, NET = DW.net;
   if (!NET) return;
   var GAMES = { kout: { api: function () { return DW.koutTable; }, title: 'الكوت' }, baloot: { api: function () { return DW.balootTable; }, title: 'البلوت' },
-    hand: { api: function () { return DW.handTable; }, title: 'الهند' } };
+    hand: { api: function () { return DW.handTable; }, title: 'الهند' }, liar: { api: function () { return DW.liarTable; }, title: 'الكذّاب' },
+    madaqish: { api: function () { return DW.madaqishTable; }, title: 'مداقش' } };
+  // «الكذّاب» / «مداقش» are solo games (no teams): these keys hold seats, these arrays are indexed by seat, debts is seat x seat.
+  var SOLO = { solo: true, seatKeys: { loser: 1, winner: 1, from: 1, to: 1, boss: 1, starter: 1 }, seatVals: { winners: 1, lenders: 1 }, matrix: { debts: 1 },
+    seatIdx: { alive: 1, pulls: 1, balance: 1, entries: 1, status: 1, haggles: 1, categories: 1, balances: 1 } };
 
   // ---------- seat rotation ----------
   var SEAT = { seat: 1, by: 1, against: 1, bidder: 1, dealer: 1, turn: 1, buyer: 1, owner: 1, leader: 1, hokmBy: 1, sunBy: 1, doubler: 1 };
@@ -19,16 +23,18 @@
     var swap = me % 2 === 1;
     function seat(s) { return typeof s === 'number' && s >= 0 && s < n ? (s - me + n) % n : s; }
     function team(t) { return swap && (t === 0 || t === 1) ? 1 - t : t; }
+    function turn(a) { return a.slice(me).concat(a.slice(0, me)); }
     function walk(v, key) {
       if (Array.isArray(v)) {
+        if (opt.matrix && opt.matrix[key] && v.length === n) return turn(v).map(function (row) { return turn(row); });
         if ((SEAT_IDX[key] || (opt.seatIdx && opt.seatIdx[key]) || (opt.sideSeat && TEAM_IDX[key])) && v.length === n) return v.slice(me).concat(v.slice(0, me)).map(function (x) { return walk(x, null); });
-        if (SEAT_VALS[key]) return v.map(seat);
-        if (TEAM_IDX[key] && v.length === 2 && swap && !opt.sideSeat) return [walk(v[1], null), walk(v[0], null)];
+        if (SEAT_VALS[key] || (opt.seatVals && opt.seatVals[key])) return v.map(seat);
+        if (TEAM_IDX[key] && v.length === 2 && swap && !opt.sideSeat && !opt.solo) return [walk(v[1], null), walk(v[0], null)];
         return v.map(function (x) { return walk(x, null); });
       }
       if (v && typeof v === 'object') {
         var o = {};
-        for (var k in v) o[k] = SEAT[k] || (k === 'winner' && (opt.sideSeat || opt.winnerSeat)) ? seat(v[k]) : TEAM[k] ? team(v[k]) : walk(v[k], k);
+        for (var k in v) o[k] = SEAT[k] || (opt.seatKeys && opt.seatKeys[k]) || (k === 'winner' && (opt.sideSeat || opt.winnerSeat)) ? seat(v[k]) : TEAM[k] && !opt.solo ? team(v[k]) : walk(v[k], k);
         return o;
       }
       return v;
@@ -36,20 +42,37 @@
     return walk(x, null);
   }
   // A table state from the public snapshot + my private view: other hands are face-down placeholders.
-  function rotOpt(game, pub) { return game === 'hand' ? { seatIdx: { down: 1 }, sideSeat: !pub.partners } : {}; }
+  function rotOpt(game, pub) { return game === 'hand' ? { seatIdx: { down: 1 }, sideSeat: !pub.partners } : game === 'liar' || game === 'madaqish' ? SOLO : {}; }
   function build(game, pub, priv, me, n) {
+    if (rotOpt(game, pub) === SOLO) return rot(priv.view, me, n, SOLO); // these tables draw from my own (complete) view
     var G = rot(pub, me, n, rotOpt(game, pub)), hand = priv.view.hand.slice();
     G.hands = (G.counts || []).map(function (c, i) { return i === 0 ? hand : new Array(c).fill('back'); });
     if (game === 'baloot') G.avail = [priv.view.projects || [], null, null, null];
     return G;
   }
-  DW.online = { rot: rot, build: build };
+  // Moves that name a seat (مداقش: offer, demand, forgive) go out in room seats, not table seats.
+  function unrot(game, mv, me, n) {
+    if (game !== 'madaqish') return mv;
+    function abs(s) { return (s + me) % n; }
+    var m = JSON.parse(JSON.stringify(mv));
+    if (m.offer) m.offer.to = abs(m.offer.to);
+    if (typeof m.demand === 'number') m.demand = abs(m.demand);
+    if (typeof m.forgive === 'number') m.forgive = abs(m.forgive);
+    return m;
+  }
+  DW.online = { rot: rot, build: build, unrot: unrot };
 
   // ---------- bots on the host: keep the «كشف» window open after a round; Baloot's public view hides seat 0's projects ----------
   function reviewWait(v) { return v.phase === 'review' ? 12000 : 0; }
   if (DW.bot.kout && DW.bot.kout.medium) DW.bot.kout.medium.delay = reviewWait;
   if (DW.bot.baloot && DW.bot.baloot.medium) DW.bot.baloot.medium.delay = reviewWait;
   if (DW.bot.hand && DW.bot.hand.medium) DW.bot.hand.medium.delay = function (v) { return v.phase === 'play' ? 850 : 0; }; // meld turns: room for eyes
+  // A new round of «الكذّاب» comes right after a reveal + trigger moment (~8 s on every screen; the first one after the load
+  // ceremony); a new «مداقش» round after the showdown and its result line. Bots wait so the room never runs ahead of the tables.
+  if (DW.bot.liar) DW.bot.liar.medium.delay = function (v) { return v.pile.length ? 1100 : v.round === 1 ? 6000 : 9500; };
+  if (DW.bot.madaqish) DW.bot.madaqish.medium.delay = function (v) {
+    return v.phase === 'enter' && v.status.every(function (x) { return x !== 'in' && x !== 'skip'; }) ? 6500 : v.phase === 'neg' ? 1300 : 900;
+  };
   NET.config.publicView = function (game, state) {
     var v = game.view(state, 0);
     delete v.hand; delete v.seat; delete v.projects; // projects = a seat's own possible projects: as secret as its hand
@@ -100,7 +123,7 @@
     var me = p.seat, n = S.lobby.seats.length, game = S.lobby.game, api = GAMES[game].api();
     var o = rotOpt(game, s.publicState), G = build(game, s.publicState, p, me, n), view = rot(p.view, me, n, o);
     var events = (s.events || []).map(function (ev) { // Hand: a round's winner is a seat even with partners
-      return rot(ev, me, n, ev.type === 'round-end' ? { seatIdx: o.seatIdx, sideSeat: o.sideSeat, winnerSeat: true } : o);
+      return rot(ev, me, n, ev.type === 'round-end' && game === 'hand' ? { seatIdx: o.seatIdx, sideSeat: o.sideSeat, winnerSeat: true } : o);
     });
     var startEv = events[0] && events[0].type === 'start';
     var fresh = !startEv && (!S.drawn || S.drawn[0] !== s.gid || s.seq !== S.drawn[1] + 1);
@@ -118,7 +141,7 @@
     }
     api.feed(S.M, G, events, p.legal || [], view, fresh);
   }
-  function send(mv) { if (S) S.room.sendMove(mv); }
+  function send(mv) { if (S) S.room.sendMove(unrot(S.lobby.game, mv, S.room.seat(), S.lobby.seats.length)); }
   function chat(text, kind) { if (S && text) S.room.chat(String(text).slice(0, 200), kind || 'text'); }
   function exit() { // the table's leave / «رجوع للغرفة»: after a match back to the lobby, during one leave the room
     if (S && S.lobby && S.lobby.phase === 'over') return showLobby();
@@ -192,7 +215,7 @@
     var r = $('#room'); r.dataset.game = game;
     $('#room .r-game').textContent = GAMES[game].title;
     $('#r-name').value = myName();
-    $('#r-kout').hidden = game !== 'kout'; $('#r-hand').hidden = game !== 'hand';
+    $('#r-kout').hidden = game !== 'kout'; $('#r-hand').hidden = game !== 'hand'; $('#r-liar').hidden = game !== 'liar'; $('#r-madaq').hidden = game !== 'madaqish';
     syncRoomSegs();
     showScreen('room');
   }
@@ -210,7 +233,8 @@
   function create() {
     var name = DW.player.set($('#r-name').value), game = $('#room').dataset.game;
     if (!name) return say('الاسم من حرف إلى 16');
-    var options = game === 'kout' ? { players: segVal('#r-players', 4), target: segVal('#r-target', 101) } : game === 'hand' ? handOptions(roomOpts) : { players: 4 };
+    var options = game === 'kout' ? { players: segVal('#r-players', 4), target: segVal('#r-target', 101) } : game === 'hand' ? handOptions(roomOpts) :
+      game === 'liar' ? { players: segVal('#r-lplayers', 4) } : game === 'madaqish' ? { players: segVal('#r-mplayers', 4), target: segVal('#r-mtarget', 1000000) } : { players: 4 };
     busy(true);
     NET.createRoom({ name: name, game: game, options: options }).then(function (room) { busy(false); attach(room); showLobby(); },
       function (e) { busy(false); say(ERR[e && e.message] || ERR[e] || 'ما قدرنا نفتح الغرفة'); });
@@ -266,7 +290,9 @@
     function shown(sel, on) { $(sel, box).style.display = on ? '' : 'none'; } // [hidden] loses to .btn-block's display
     shown('.lb-host', host && L.phase !== 'playing' && L.game === 'kout');
     shown('.lb-hhost', host && L.phase !== 'playing' && L.game === 'hand');
-    [].forEach.call(box.querySelectorAll('.lb-host .seg button, .lb-hhost .seg button'), function (b) {
+    shown('.lb-lhost', host && L.phase !== 'playing' && L.game === 'liar');
+    shown('.lb-mhost', host && L.phase !== 'playing' && L.game === 'madaqish');
+    [].forEach.call(box.querySelectorAll('.lb-host .seg button, .lb-hhost .seg button, .lb-lhost .seg button, .lb-mhost .seg button'), function (b) {
       var k = b.parentNode.dataset.lopt; b.classList.toggle('on', String(optVal(k, b.dataset.v)) === String((L.options || {})[k]));
     });
     shown('.lb-start', host && L.phase !== 'playing');
@@ -307,7 +333,7 @@
     if (rseg) { var rk = rseg.parentNode.dataset.ropt; roomOpts[rk] = optVal(rk, rseg.dataset.v); if (rk === 'players' && roomOpts.players !== 4) roomOpts.partners = false; syncRoomSegs(); DW.sfx.play('ui_click'); return; }
     var seg = t.closest('#room .seg button');
     if (seg) { [].forEach.call(seg.parentNode.children, function (b) { b.classList.toggle('on', b === seg); }); DW.sfx.play('ui_click'); return; }
-    var ls = t.closest('#lobby .lb-host .seg button, #lobby .lb-hhost .seg button');
+    var ls = t.closest('#lobby .lb-host .seg button, #lobby .lb-hhost .seg button, #lobby .lb-lhost .seg button, #lobby .lb-mhost .seg button');
     if (ls && S && S.room.isHost) {
       var o = JSON.parse(JSON.stringify(S.lobby.options || {})), lk = ls.parentNode.dataset.lopt; o[lk] = optVal(lk, ls.dataset.v);
       if (S.lobby.game === 'hand') { if (lk === 'players' && o.players !== 4) o.partners = false; o = handOptions(o); }
@@ -337,5 +363,6 @@
   offerResume();
   if (/[?&]resume=1/.test(location.search) && NET.savedRoom && NET.savedRoom()) resume();
   DW.online.session = function () { return S; };
+  DW.online.pick = pick; // the «الكذّاب» tile picks a mode first (app.js), then asks bots / friends here
   DW.online.end = end;
 })(window);

@@ -44,13 +44,24 @@
     src.connect(g); g.connect(master);
     src.start(ctx.currentTime + Math.max(0, delayMs || 0) / 1000);
   }
+  // A looping sound (heartbeat_loop): returns stop(); a short fade so it never clicks off.
+  function loop(name) {
+    var map = root.SFX_MAP || {}, list = map[name], buf = list && buffers[list[0]];
+    if (!ctx || prefs.muted || !buf) return function () { };
+    var src = ctx.createBufferSource(), g = ctx.createGain(), vol = (map._volume || {})[name];
+    src.buffer = buf; src.loop = true; g.gain.value = vol == null ? 1 : vol;
+    src.connect(g); g.connect(master); src.start();
+    return function () {
+      try { g.gain.setTargetAtTime(0, ctx.currentTime, 0.06); src.stop(ctx.currentTime + 0.3); } catch (e) { }
+    };
+  }
   function duration(name) { // ms of the first variant (0 until decoded)
     var list = (root.SFX_MAP || {})[name], buf = list && buffers[list[0]];
     return buf ? buf.duration * 1000 : 0;
   }
 
   DW.sfx = {
-    play: play, duration: duration, unlock: unlock,
+    play: play, loop: loop, duration: duration, unlock: unlock,
     get volume() { return prefs.vol; }, get muted() { return prefs.muted; },
     get decoded() { return decoded; },
     setVolume: function (v) { prefs.vol = Math.max(0, Math.min(1, v)); applyGain(); save(); },

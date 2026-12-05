@@ -36,6 +36,8 @@
 .name-pop .btn{margin-top:10px}
 .name-err{color:var(--them);font-size:13px;min-height:18px;margin-top:6px}
 .lb-me-row{display:flex;gap:8px}
+.app-credits{margin:14px 0 0;padding-top:10px;border-top:1px solid var(--hair);font-size:12px;line-height:1.6;color:var(--muted,#A99872)}
+.app-credits a{color:var(--gold-l)}
 .chat-input input.field{flex:1;min-width:0;height:40px;border-radius:999px;border:1px solid var(--hair);background:rgba(0,0,0,.35);color:var(--cream);padding:0 14px;font:inherit}
 </style>
 </head>
@@ -90,13 +92,12 @@
           <button class="btn btn-gold btn-sm play">العب</button>
         </div>
       </div>
-      <div class="game soon">
-        <span class="ribbon">قريباً</span>
+      <div class="game" data-liar>
         <div class="inner felt-surface">
-          <div class="fan"><img class="card back" src="assets/cards/back.svg" style="transform:translateX(-50%) rotate(-16deg)" alt=""><img class="card back" src="assets/cards/back.svg" style="transform:translateX(-50%)" alt=""><img class="card back" src="assets/cards/back.svg" style="transform:translateX(-50%) rotate(16deg)" alt=""></div>
+          <div class="fan liar-fan"><img class="card back" src="assets/cards/back.svg" style="transform:translateX(-50%) rotate(-16deg)" alt=""><img class="card back" src="assets/cards/back.svg" style="transform:translateX(-50%)" alt=""><img class="card" src="assets/cards/KS.svg" style="transform:translateX(-50%) rotate(16deg)" alt=""><img class="tile-gun" src="design/revolver/revolver.png" alt=""></div>
           <h2>الكذّاب</h2>
-          <div class="info"><span>لعبة خداع</span></div>
-          <button class="btn btn-ghost btn-sm play" disabled>قريباً</button>
+          <div class="info"><span>2 إلى 6 لاعبين</span><span>طورين</span></div>
+          <button class="btn btn-gold btn-sm play">العب</button>
         </div>
       </div>
     </div>
@@ -156,6 +157,65 @@
   </div>
 </section>
 
+<!-- «الكذّاب» SETUP (vs bots) -->
+<section class="screen" id="lsetup">
+  <div class="topbar">
+    <button class="btn-icon" data-go="home" title="رجوع"><svg class="ic"><use href="#i-back"/></svg></button>
+    <span class="panel-title" style="margin:0">الكذّاب</span>
+    <span class="grow"></span>
+    <button class="btn-icon" data-app="sound" title="الصوت"><svg class="ic"><use href="#i-sound"/></svg></button>
+    <button class="btn-icon" data-app="settings" title="الإعدادات"><svg class="ic"><use href="#i-gear"/></svg></button>
+  </div>
+  <div class="setup-wrap">
+    <div class="panel">
+      <h3 class="panel-title">قيم جديد</h3>
+      <p class="panel-sub">أنت وبوتات — كل لاعب عنده مسدس، وآخر واحد صامد يفوز</p>
+      <div class="lbl-h">عدد اللاعبين</div>
+      <div class="seg" data-xopt="players"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button></div>
+      <div class="cta"><button class="btn btn-gold btn-block" data-app="lstart"><svg class="ic"><use href="#i-cards"/></svg>ابدأ اللعب</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- «مداقش» SETUP (vs bots) -->
+<section class="screen" id="msetup">
+  <div class="topbar">
+    <button class="btn-icon" data-go="home" title="رجوع"><svg class="ic"><use href="#i-back"/></svg></button>
+    <span class="panel-title" style="margin:0">مداقش</span>
+    <span class="grow"></span>
+    <button class="btn-icon" data-app="sound" title="الصوت"><svg class="ic"><use href="#i-sound"/></svg></button>
+    <button class="btn-icon" data-app="settings" title="الإعدادات"><svg class="ic"><use href="#i-gear"/></svg></button>
+  </div>
+  <div class="room-wrap">
+    <div class="panel">
+      <h3 class="panel-title">قيم جديد</h3>
+      <p class="panel-sub">كل لاعب يبدأ بفلوس، وأول واحد يوصل الهدف يفوز</p>
+      <div class="picked">
+        <div class="mini"><img class="card" src="assets/cards/AS.svg" style="transform:rotate(-14deg)" alt=""><img class="card" src="assets/cards/AH.svg" style="transform:rotate(10deg);left:20px" alt=""></div>
+        <div><b>مداقش</b><small>دش · فاوض · اكشف</small></div>
+      </div>
+      <div class="lbl-h">عدد اللاعبين</div>
+      <div class="seg" data-mopt="players"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button></div>
+      <div class="lbl-h">الهدف</div>
+      <div class="seg mtargets" data-mopt="target"><button data-v="1000000">1M</button><button data-v="2000000">2M</button><button data-v="3000000">3M</button><button data-v="4000000">4M</button><button data-v="5000000">5M</button></div>
+      <div class="row-opt" style="margin-top:8px"><span class="lbl">فلوس البداية<small>نفس المبلغ لكل لاعب</small></span><b class="num" style="color:var(--gold-l);font-size:18px">100,000</b></div>
+      <div class="cta"><button class="btn btn-gold btn-block" data-app="mstart"><svg class="ic"><use href="#i-cards"/></svg>ابدأ اللعب</button></div>
+    </div>
+    <div class="or">و</div>
+    <div class="panel mhow">
+      <h3 class="panel-title">كيف تلعب؟</h3>
+      <ol class="mhow-steps">
+        <li><b>4 أوراق</b> مقلوبة لكل لاعب</li>
+        <li>بالدور كل واحد <b>يدش</b> بمبلغ أو <b>ما يدش</b></li>
+        <li>أعلى دشّة = <b>صاحب الجلسة</b>: يعرض على الباقين فلوس وينسحبون</li>
+        <li>اللي ما انسحب <b>يكشف</b>، والأقوى ياخذ الجلسة — <b>والديوانية تضاعف ربحه</b></li>
+        <li>خلصت فلوسك؟ <b>اطلب قرض</b> من ربعك</li>
+      </ol>
+      <div class="cta"><button class="btn btn-felt btn-block" data-app="ladder"><svg class="ic"><use href="#i-star"/></svg>ترتيب القوة</button></div>
+    </div>
+  </div>
+</section>
+
 <!-- PLAY WITH FRIENDS: create / join (js/app/online.js) -->
 <section class="screen" id="room">
   <div class="topbar">
@@ -184,6 +244,16 @@
 <div class="seg" data-ropt="firstDown"><button data-v="rising">سعودي: أكثر من اللي قبله</button><button data-v="51">51 للكل</button></div>
 <div class="lbl-h">عدد الجولات</div>
 <div class="seg" data-ropt="rounds"><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></div>
+      </div>
+      <div id="r-liar">
+        <div class="lbl-h">عدد اللاعبين</div>
+        <div class="seg" id="r-lplayers"><button data-v="2">2</button><button data-v="3">3</button><button class="on" data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button></div>
+      </div>
+      <div id="r-madaq">
+        <div class="lbl-h">عدد اللاعبين</div>
+        <div class="seg" id="r-mplayers"><button data-v="2">2</button><button data-v="3">3</button><button class="on" data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button></div>
+        <div class="lbl-h">الهدف</div>
+        <div class="seg mtargets" id="r-mtarget"><button class="on" data-v="1000000">1M</button><button data-v="2000000">2M</button><button data-v="3000000">3M</button><button data-v="4000000">4M</button><button data-v="5000000">5M</button></div>
       </div>
       <div class="cta"><button class="btn btn-gold btn-block" data-net="create"><svg class="ic"><use href="#i-users"/></svg>افتح الغرفة</button></div>
     </div>
@@ -233,6 +303,16 @@
 <div class="lbl-h">عدد الجولات</div>
 <div class="seg" data-lopt="rounds"><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></div>
         </div>
+        <div class="lb-lhost">
+<div class="lbl-h">عدد اللاعبين</div>
+<div class="seg" data-lopt="players"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button></div>
+        </div>
+        <div class="lb-mhost">
+<div class="lbl-h">عدد اللاعبين</div>
+<div class="seg" data-lopt="players"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button></div>
+<div class="lbl-h">الهدف</div>
+<div class="seg mtargets" data-lopt="target"><button data-v="1000000">1M</button><button data-v="2000000">2M</button><button data-v="3000000">3M</button><button data-v="4000000">4M</button><button data-v="5000000">5M</button></div>
+        </div>
       </div>
       <div class="panel lb-me"><div class="lbl-h" style="margin-top:0">اسمك</div><div class="lb-me-row"><input id="lb-name" class="net-input" maxlength="16"><button class="btn btn-ghost btn-sm" data-net="rename">غيّر</button></div></div>
       <div class="panel lb-chat"><div class="lb-chat-list" aria-live="polite"></div><input id="lb-chat" class="net-input" maxlength="200" placeholder="اكتب لربعك…"></div>
@@ -266,11 +346,13 @@
   <h4>الصوت</h4>
   <label>الصوت <input type="range" min="0" max="100" step="1" id="vol"></label>
   <label><input type="checkbox" id="mute"> كتم الصوت</label>
+  <p class="app-credits" id="credits"></p>
 </div>
 
 <script>window.DW = { CARDS: 'assets/cards/', UI: 'assets/ui/' };</script>
 <script src="js/vendor/mqtt.min.js"></script>
 <script src="assets/sfx/sfx.js"></script>
+<script src="design/revolver/revolver.js"></script>
 <script src="design/table.js"></script>
 <script src="js/core/rng.js"></script>
 <script src="js/core/cards.js"></script>
@@ -282,6 +364,10 @@
 <script src="js/games/baloot-bots.js"></script>
 <script src="js/games/hand.js"></script>
 <script src="js/games/hand-bots.js"></script>
+<script src="js/games/liar.js"></script>
+<script src="js/games/liar-bots.js"></script>
+<script src="js/games/madaqish.js"></script>
+<script src="js/games/madaqish-bots.js"></script>
 <script src="js/net/crypto.js"></script>
 <script src="js/net/room.js"></script>
 <script src="js/app/sfx.js"></script>
@@ -289,6 +375,8 @@
 <script src="js/app/kout-table.js"></script>
 <script src="js/app/baloot-table.js"></script>
 <script src="js/app/hand-table.js"></script>
+<script src="js/app/liar-table.js"></script>
+<script src="js/app/madaqish-table.js"></script>
 <script src="js/app/app.js"></script>
 <script src="js/app/online.js"></script>
 </body>

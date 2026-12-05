@@ -70,6 +70,7 @@
     var style = st.turn === seat ? ' style="--turn-time:' + ((st.turnTime || 20) * tf).toFixed(2) + 's;--t0:' + tf.toFixed(3) + '"' : '';
     var said = st.bidding && st.bidding.said && st.bidding.said[seat], chip = '';
     if (st.kind === 'hand') badge = p.down ? '<span class="badge"><span class="tag tag-ready">نازل</span></span>' : p.bot ? badge : '';
+    if (st.kind === 'liar') { badge = p.out ? '<span class="badge"><span class="tag tag-out">طلع</span></span>' : p.bot ? badge : ''; if (p.out) cls += ' out'; }
     if (st.kind === 'baloot') { badge = p.caught ? badge : st.contract && st.contract.buyer === seat ? '<span class="badge"><span class="tag tag-host">المشتري</span></span>' : p.bot ? badge : ''; }
     var forcedMe = st.bidding && st.bidding.forced && st.bidding.dealer === seat;
     if (said != null || forcedMe) chip = '<span class="bidchip' + (forcedMe ? ' forced' : said === 'pass' ? ' pass' : st.bidding.high && st.bidding.high.seat === seat ? ' high' : '') + '">' +
@@ -83,11 +84,12 @@
     }
     var think = p.thinking ? '<div class="think"><i></i><i></i><i></i></div>' : '';
     var bubble = st.bubble && st.bubble.seat === seat ? '<div class="bubble">' + esc(st.bubble.text) + '</div>' : '';
+    var meta = '<div class="meta">' + ic('i-cards') + '<span class="num">' + p.cards + '</span>' + (st.turn === seat ? '<span class="turnlbl">· دوره</span>' : '') + '</div>', low = st.kind === 'liar' ? liarGun(p) : '<div class="teambar"></div>';
+    if (st.kind === 'madaq') { var mx = madaqSeat(st, seat, p); cls += mx.cls; badge = mx.badge; chip = mx.chip; meta = mx.meta; low = mx.low; proj = mx.shown; if (mx.shown) cls += ' has-proj'; }
     return '<div class="' + cls + '" data-seat="' + seat + '"' + style + '>' +
       '<div class="backs">' + backs + '</div>' + avatar(p, chip) +
       '<div class="plate"><div class="name">' + esc(pos === 0 ? 'أنت' : p.name) + '</div>' +
-      '<div class="meta">' + ic('i-cards') + '<span class="num">' + p.cards + '</span>' + (st.turn === seat ? '<span class="turnlbl">· دوره</span>' : '') + '</div>' +
-      '<div class="teambar"></div></div>' + badge + (think || bubble) + proj + '</div>';
+      meta + low + '</div>' + badge + (think || bubble) + proj + '</div>';
   }
 
   function scoreHTML(st) {
@@ -101,6 +103,8 @@
 
   var DBL_AR = { 2: 'دبل ×2', 3: 'ثري ×3', 4: 'فور ×4', qahwa: 'قهوة' };
   function contractHTML(st) {
+    if (st.kind === 'liar') return liarContractHTML(st);
+    if (st.kind === 'madaq') return madaqContractHTML(st);
     if (st.kind === 'baloot') {
       var k = st.contract;
       if (!k) return st.buyCard ? '<div class="contract bal"><div class="blk"><span class="k">الشراء</span><span class="v mode">' + (st.bidding && st.bidding.round === 2 ? 'ثاني' : 'أول') + '</span></div>' +
@@ -148,19 +152,27 @@
       t += '<div class="tc f' + posOf(st, x.seat) + (st.best === x.seat ? ' win' : '') + '" style="--r:' + (x.r || 0) + 'deg" data-seat="' + x.seat + '">' + img(x.c) + '</div>';
     });
     if (st.kind === 'hand') { handParts(st, parts); t = ''; }
+    else if (st.kind === 'liar') parts.push(['trick', liarCentre(st)]);
+    else if (st.kind === 'madaq') parts.push(['trick', madaqCentre(st)]);
     else parts.push(['trick', t + '</div>']);
     var hd = '<div class="hand' + (st.turn === st.me ? '' : ' wait') + (st.kind === 'hand' ? ' rummy' : '') + '">';
     if (st.kind === 'hand') (st.hand || []).forEach(function (c, i) {
       hd += '<div class="hc' + (c.sel ? ' sel' : '') + (c.hint ? ' hint' : '') + '" data-i="' + i + '" data-k="' + c.k + '" data-c="' + c.c + '">' + img(c.c) + '</div>';
     });
+    else if (st.kind === 'madaq') (st.hand || []).forEach(function (c, i) { hd += '<div class="hc" data-i="' + i + '" data-c="' + c.c + '">' + img(c.c) + '</div>'; });
+    else if (st.kind === 'liar') (st.hand || []).forEach(function (c, i) {
+      hd += '<div class="hc' + (c.sel ? ' sel' : '') + (st.liar && st.liar.canPlay ? ' ok' : '') + '" data-i="' + i + '" data-c="' + c.c + '">' + img(c.c) + '</div>';
+    });
     else (st.hand || []).forEach(function (c, i) {
       hd += '<div class="hc ' + (st.turn === st.me && !st.bidding ? (c.ok ? 'ok' : 'no') : '') + '" data-i="' + i + '" data-c="' + c.c + '">' + img(c.c) + '</div>';
     });
     parts.push(['hand', hd + '</div>']);
-    parts.push(['score', st.kind === 'hand' ? handScoreHTML(st) : scoreHTML(st)]);
+    parts.push(['score', st.kind === 'hand' ? handScoreHTML(st) : st.kind === 'liar' ? liarInfoHTML(st) : st.kind === 'madaq' ? madaqInfoHTML(st) : scoreHTML(st)]);
     if (st.kind === 'hand') parts.push(['hbar', handBarHTML(st)]);
+    if (st.kind === 'liar') parts.push(['lbar', liarBarHTML(st)]);
+    if (st.kind === 'madaq') parts.push(['mres', madaqResultHTML(st)]);
     parts.push(['contract', contractHTML(st) || '<div hidden></div>']);
-    parts.push(['actions', '<div class="tbl-actions">' + (st.projects && st.projects.canBaloot ? '<button class="btn btn-gold btn-accuse" data-act="baloot">' + ic('i-star') + 'بلوت</button>' : '') +
+    parts.push(['actions', '<div class="tbl-actions">' + (st.kind === 'madaq' ? '<button class="btn btn-ghost btn-accuse mladb" data-act="ladder">' + ic('i-star') + 'ترتيب القوة</button>' : '') + (st.projects && st.projects.canBaloot ? '<button class="btn btn-gold btn-accuse" data-act="baloot">' + ic('i-star') + 'بلوت</button>' : '') +
       (st.projects && st.projects.canDeclare ? '<button class="btn btn-felt btn-accuse" data-act="projects">' + ic('i-cards') + 'مشاريع</button>' : '') +
       (st.kind === 'hand' ? '<button class="btn btn-ghost btn-accuse sortb" data-h="sort-runs" title="رتّب يدك سلاسل">رتّب سلاسل</button>' +
         '<button class="btn btn-ghost btn-accuse sortb" data-h="sort-sets" title="رتّب يدك أنواع">رتّب أنواع</button>' : '') +
@@ -175,7 +187,7 @@
     if (st.chat && st.chat.open) x += chatHTML(st);
     parts.push(['extra', '<div style="display:contents">' + x + '</div>']);
 
-    var cls = 'tbl' + (st.chat && st.chat.open ? ' chat-open' : '') + (st.buyCard ? ' buying' : '') + (st.kind === 'hand' ? ' hand-mode' + (st.phase === 'draw' && st.turn === st.me ? ' drawing' : '') : '');
+    var cls = 'tbl' + (st.chat && st.chat.open ? ' chat-open' : '') + (st.buyCard ? ' buying' : '') + (st.kind === 'hand' ? ' hand-mode' + (st.phase === 'draw' && st.turn === st.me ? ' drawing' : '') : '') + (st.kind === 'liar' ? ' liar-mode' : '') + (st.kind === 'madaq' ? ' madaq-mode' : '');
     var tbl = root.firstElementChild, prev = root.__dwParts, handChanged = true;
     // rebuild on a new seat count OR a new game kind: Baloot 4 -> Hand 4 must not keep Baloot's parts
     var kind = String(st.kind || '');
@@ -852,6 +864,504 @@
       '<div class="podium" style="position:relative">' + list + '</div>' +
       '<div class="acts" style="position:relative"><button class="btn btn-gold" data-a="again">' + ic('i-cards') + 'قيم ثاني</button>' +
       '<button class="btn btn-ghost" data-a="lobby">' + ic('i-door') + 'رجوع للغرفة</button></div></div></div>';
+    var el = mount('over', h, root);
+    el.addEventListener('click', function (e) { if (e.target.closest('[data-a="again"]')) a(); if (e.target.closest('[data-a="lobby"]')) l(); });
+    return el;
+  };
+
+
+  /* ======================================================================================================
+     ================= «الكذّاب» (Liar's table + revolver) — data + callbacks only, the engine decides =================
+     State (kind:'liar'): players[i] = {name, av, avc, team:i, cards, bot?, thinking?, out?, gun:{used:0..5}}
+       liar = { table:'A'|'K'|'Q'|'J',              // ورقة الطاولة for this round
+                pile: 9,                            // face-down cards in the centre (the last play included)
+                last: {seat, count, claim} | null,  // the last play: «2 × شايب»
+                canPlay, canCall,                   // my turn: «نزّل» needs canPlay and 1..3 selected cards (the engine checks), «كذّاب!» needs canCall
+                round: 3, alive: 4 }
+       hand = [{c:'KH', sel:true}]                  // tap toggles sel through DW.liarUI.bind(root, {select(i), play(), call()})
+     Panels: DW.liar.reveal(root, data) -> Promise, DW.liar.moment(root, data) -> Promise (= DW.revolver.moment), DW.ui.showLiarOver(data, again, lobby),
+             DW.ui.showModes(host, onPick, onClose, onLadder)  (home tile «الكذّاب» -> two modes)
+     ====================================================================================================== */
+  var LRANK = { A: 'آص', K: 'شايب', Q: 'بنت', J: 'ولد' };
+  DW.liarRank = function (r) { return LRANK[r] || r; };
+  function odds(used) { return '<b class="num">1</b> من <b class="num">' + (6 - (used || 0)) + '</b>'; }   // «1 من 4»: digits isolated, the sentence stays RTL
+  function riskCls(used) { var left = 6 - (used || 0); return left <= 2 ? ' hot' : left <= 3 ? ' warm' : ''; }
+  function liarGun(p) {
+    var u = p.gun ? p.gun.used : 0;
+    if (p.out) return '<div class="lgun out">' + DW.revolver.mini(5) + '<span>طلع</span></div>';
+    return '<div class="lgun' + riskCls(u) + '" title="الخطر: 1 من ' + (6 - u) + '">' + DW.revolver.mini(u) + '<span>' + odds(u) + '</span></div>';
+  }
+  function backsPile(n, seed) {                                      // a loose heap: same look on every client (seeded by count)
+    var h = '';
+    for (var i = 0; i < n; i++) { var r = ((i * 47 + seed * 13) % 31) - 15, x = ((i * 29 + seed * 7) % 17) - 8, y = ((i * 19 + seed) % 11) - 5;
+      h += '<img class="card" src="' + DW.CARDS + 'back.svg" alt="" style="transform:translate(' + x + 'px,' + y + 'px) rotate(' + r + 'deg)">'; }
+    return h;
+  }
+  function liarCentre(st) {
+    var L = st.liar || {}, last = L.last, nl = last ? last.count : 0, rest = Math.max(0, Math.min(8, (L.pile || 0) - nl));
+    var h = '<div class="trick liar-c"><div class="lt-card"><img class="card" src="' + DW.CARDS + (L.table || 'K') + 'S.svg" alt=""><span class="lt-k">ورقة الطاولة</span><b class="lt-name">' + DW.liarRank(L.table || 'K') + '</b></div>' +
+      '<div class="lpile' + (L.pile ? '' : ' empty') + '">' + (L.pile ? '' : '<i class="slot"></i>') + backsPile(rest, L.pile || 0);
+    if (last) {
+      h += '<div class="last f' + posOf(st, last.seat) + '">';
+      for (var i = 0; i < nl; i++) h += '<img class="card" src="' + DW.CARDS + 'back.svg" alt="" style="--i:' + (i - (nl - 1) / 2) + '">';
+      h += '</div>';
+    }
+    h += (L.pile ? '<span class="pc num">' + L.pile + '</span>' : '') + '</div>';
+    if (last) h += '<div class="lclaim">' + avatar(st.players[last.seat]) + '<span class="cl"><span class="who">' + esc(seatName(st, last.seat)) + '</span><b><span class="num">' + last.count + '</span> × ' + DW.liarRank(last.claim || L.table) + '</b></span></div>';
+    return h + '</div>';
+  }
+  function liarContractHTML(st) {
+    var L = st.liar || {};
+    return '<div class="contract liar"><div class="blk"><span class="k">ورقة الطاولة</span><span class="v lt-v">' + DW.liarRank(L.table || 'K') + '</span></div>' +
+      '<span class="sep"></span><div class="blk"><span class="k">على الطاولة</span><span class="v num">' + (L.pile || 0) + '</span></div></div>';
+  }
+  function liarInfoHTML(st) {
+    var L = st.liar || {}, alive = st.players.filter(function (p) { return !p.out; }).length, me = st.players[st.me], u = me.gun ? me.gun.used : 0;
+    return '<div class="score liar-info"><h4><span>الجولة <b class="num">' + (L.round || 1) + '</b></span><span>باقين <b class="num">' + alive + '</b> من <b class="num">' + st.n + '</b></span></h4>' +
+      '<div class="mygun' + riskCls(u) + '">' + DW.revolver.mini(u) + '<div><span class="k">مسدسك</span><span class="o">' + (me.out ? 'طلعت' : odds(u)) + '</span></div></div></div>';
+  }
+  function liarBarHTML(st) {
+    var L = st.liar || {}, sel = (st.hand || []).filter(function (c) { return c.sel; }).length;
+    if (!L.canPlay && !L.canCall) return '<div hidden></div>';
+    var last = L.last, who = last ? esc(seatName(st, last.seat)) : '';
+    return '<div class="lbar"><div class="lbar-msg">' + (L.canPlay ? (sel ? 'بتنزّل <b class="num">' + sel + '</b> وتقول «' + sel + ' × ' + DW.liarRank(L.table) + '»' : 'اختر من 1 إلى 3 أوراق') : 'صدّقته؟') + '</div>' +
+      '<div class="lbar-btns">' + (L.canCall ? '<button class="btn btn-red lcall" data-l="call">' + ic('i-search') + 'كذّاب!' + (who ? '<small>على ' + who + '</small>' : '') + '</button>' : '') +
+      (L.canPlay ? '<button class="btn btn-gold" data-l="play"' + (sel ? '' : ' disabled') + '>' + ic('i-cards') + 'نزّل' + (sel ? ' <span class="num">' + sel + '</span>' : '') + '</button>' : '') + '</div></div>';
+  }
+  function seatName(st, seat) { return posOf(st, seat) === 0 ? 'أنت' : st.players[seat].name; }
+
+  /* clicks: select a hand card, «نزّل», «كذّاب!». Bind once per table root. */
+  DW.liarUI = {
+    bind: function (root, cb) {
+      if (root.__liar) { root.__liar.cb = cb; return; }
+      var H = root.__liar = { cb: cb };
+      root.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-l]');
+        if (b && !b.disabled) { var a = b.getAttribute('data-l'); if (H.cb[a]) H.cb[a](); return; }
+        var hc = e.target.closest('.liar-mode .hand .hc.ok'); if (hc && H.cb.select) H.cb.select(+hc.getAttribute('data-i'));
+      });
+    }
+  };
+  // my play: the selected hand cards fly face-down onto the pile (then render with the new liar.last)
+  DW.liar = {
+    playMine: function (root, done, duration) {
+      var ms = dur(duration, 300), pile = root.querySelector('.lpile'), cards = root.querySelectorAll('.hand .hc.sel .card'), left = cards.length;
+      if (!left || !pile) { if (done) done(); return; }
+      cards.forEach(function (c) { var a = DW.flyCard(c, pile, 'back', { duration: ms, toWidth: pile.offsetWidth }); c.style.visibility = 'hidden'; a.addEventListener('finish', function () { if (!--left && done) done(); }); });
+    },
+    // someone else's play: N backs from his seat onto the pile
+    playFrom: function (root, pos, count, done, duration) {
+      var ms = dur(duration, 360), pile = root.querySelector('.lpile'), from = root.querySelector('.seat.p' + pos + ' .av'), left = count;
+      if (!pile || !from || !count) { if (done) done(); return; }
+      for (var i = 0; i < count; i++) (function (i) { setTimeout(function () { DW.flyCard(from, pile, 'back', { duration: ms, toWidth: pile.offsetWidth }).addEventListener('finish', function () { if (!--left && done) done(); }); }, ms ? i * 70 : 0); })(i);
+    }
+  };
+
+  /* The call. data = {by, against, cards:['KH','QS'], table:'K', lie:bool, loser, on(evt, i)}
+     «كذّاب!» stamp flies from the caller to the pile, the called cards lift off the pile and turn one by one (matching = gold ✓,
+     table rank or joker; the rest = red ✗), then the verdict line. Resolves when it is done; the layer stays until DW.ui.hide('reveal').
+     Events: stamp, flip (i), verdict. */
+  DW.liar.reveal = function (root, data) {
+    var st = DW.ui.state, tbl = (root || DW.ui.root).querySelector('.tbl'), pile = tbl.querySelector('.lpile'), rm = dur(null, 1) === 0;
+    var h = '<div class="lrev"><div class="lstamp">كذّاب!</div><div class="lrev-row">';
+    data.cards.forEach(function (c, i) {
+      var ok = c.indexOf('JK') === 0 || c.charAt(0) === data.table || (c.length === 3 && c.slice(0, 2) === data.table);
+      h += '<div class="lrc' + (ok ? ' good' : ' bad') + '" style="--d:' + i + '"><img class="card" src="' + DW.CARDS + 'back.svg" alt="" data-c="' + c + '"><i class="mark">' + (ok ? ic('i-check') : ic('i-close')) + '</i></div>';
+    });
+    var liar = seatName(st, data.against), caller = seatName(st, data.by), loser = seatName(st, data.loser);
+    h += '</div><div class="lrev-v' + (data.lie ? ' lie' : ' true') + '"><b>' + (data.lie ? 'كذب! ' + (liar === 'أنت' ? 'ادّعاؤك' : 'ادّعاء ' + esc(liar)) + ' مو صحيح' : 'صدق! ' + (liar === 'أنت' ? 'ادّعاؤك' : 'ادّعاء ' + esc(liar)) + ' صحيح') + '</b>' +
+      '<span>' + (loser === 'أنت' ? 'الزناد عليك' : 'الزناد على ' + esc(loser)) + '</span></div></div>';
+    var el = mount('reveal', h, root), p = pile.getBoundingClientRect(), t = tbl.getBoundingClientRect(), c = tbl.querySelector('.liar-c').getBoundingClientRect();
+    el.style.setProperty('--px', (c.left + c.width / 2 - t.left) + 'px'); el.style.setProperty('--py', (c.top + c.height / 2 - t.top) + 'px');   // over the whole centre, which dims
+    var stamp = el.querySelector('.lstamp'), from = tbl.querySelector('.seat.p' + posOf(st, data.by) + ' .av');
+    if (from && !rm) { var f = from.getBoundingClientRect(); stamp.style.setProperty('--sx', (f.left + f.width / 2 - p.left - p.width / 2) + 'px'); stamp.style.setProperty('--sy', (f.top + f.height / 2 - p.top - p.height / 2) + 'px'); }
+    var on = function (e, i) { try { if (data.on) data.on(e, i); } catch (x) { setTimeout(function () { throw x; }); } };
+    var cards = el.querySelectorAll('.lrc'), T0 = rm ? 0 : 620, GAP = rm ? 0 : 460;
+    on('stamp');
+    return new Promise(function (res) {
+      cards.forEach(function (rc, i) {
+        setTimeout(function () {
+          var im = rc.querySelector('img'); on('flip', i);
+          if (!rm) im.animate([{ transform: 'rotateY(0)' }, { transform: 'rotateY(90deg)', offset: .5 }, { transform: 'rotateY(-90deg)', offset: .5 }, { transform: 'none' }], { duration: 320, easing: 'ease-in-out' });
+          setTimeout(function () { im.src = DW.CARDS + im.getAttribute('data-c') + '.svg'; rc.classList.add('on'); }, rm ? 0 : 160);
+        }, T0 + 380 + i * GAP);
+      });
+      setTimeout(function () { el.classList.add('done'); on('verdict'); setTimeout(res, rm ? 0 : 1100); }, T0 + 380 + cards.length * GAP + (rm ? 0 : 260));
+    });
+  };
+
+  /* The trigger moment over the table. data = {seat, used (chambers fired before this pull), bang, on(evt), keep?}
+     The table zooms to the seat and dims, the gun rises, the hammer cocks (the cylinder turns), a tense pause with a heartbeat,
+     then «طقّ» (empty) or «طاخ» (flash, recoil, smoke). Resolves at the end; the layer fades out unless keep:true (DW.ui.hide('moment')).
+     data.mode = 'load' is the match-start ceremony (cylinder out, one round in, spin, shut). No WebGL: a clean 2D cylinder does the same beats.
+     Events: raise, cock, tick, tension-start, heartbeat, tension-end, click | bang, out, spin, open, load, close, done. */
+  DW.liar.moment = function (root, data) {
+    var st = DW.ui.state, R = DW.revolver, T = R.T, tbl = (root || DW.ui.root).querySelector('.tbl'), p = data.seat != null ? st.players[data.seat] : null;
+    var rm = dur(null, 1) === 0, used = data.used || 0, load = data.mode === 'load', who = p ? seatName(st, data.seat) : '', mine = who === 'أنت';
+    var on = function (e, i) { try { if (data.on) data.on(e, i); } catch (x) { setTimeout(function () { throw x; }); } };
+    var head = load ? '<div class="rvm-head load"><div><b>كل لاعب عنده مسدس</b><span>طلقة وحدة في ست خانات… واللي ينكشف يسحب الزناد</span></div></div>'
+      : '<div class="rvm-head">' + avatar(p) + '<div><b>' + esc(who) + '</b><span>' + (mine ? 'الزناد عليك' : 'على الزناد') + '</span></div><div class="rvm-odds' + riskCls(used) + '">' + R.mini(used) + '<span class="o">' + odds(used) + '</span></div></div>';
+    var el = mount('moment', '<div class="ov rvm' + (load ? ' is-load' : '') + '"><div class="rvm-stage"></div>' + head + '<div class="rvm-word"></div><div class="rvm-sub"></div><i class="rvm-flash"></i></div>', root);
+    var stage = el.querySelector('.rvm-stage'), word = el.querySelector('.rvm-word'), sub = el.querySelector('.rvm-sub');
+    // camera: zoom the table towards the seat and dim it
+    if (p) { var sv = tbl.querySelector('.seat.p' + posOf(st, data.seat)), a = tbl.querySelector('.tbl-area').getBoundingClientRect(), s = sv.getBoundingClientRect();
+      tbl.style.setProperty('--fx', ((s.left + s.width / 2 - a.left) / a.width * 100).toFixed(1) + '%'); tbl.style.setProperty('--fy', ((s.top + s.height / 2 - a.top) / a.height * 100).toFixed(1) + '%');
+      sv.classList.add('rv-on'); }
+    tbl.classList.add('rv-focus');
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    function finish(res) {
+      on('done');
+      if (data.keep) return res;
+      el.classList.add('bye'); tbl.classList.remove('rv-focus');
+      return wait(rm ? 0 : 420).then(function () { if (ctl) ctl.dispose(); DW.ui.hide('moment'); return res; });
+    }
+    var ctl = null, beat;
+    function tension(ms) {
+      on('tension-start'); el.classList.add('tense');
+      var n = 0; on('heartbeat', n); beat = setInterval(function () { on('heartbeat', ++n); }, T.beat);
+      if (ctl) ctl.sway(true, 1);
+      return wait(ms).then(function () { clearInterval(beat); on('tension-end'); el.classList.remove('tense'); });
+    }
+    function result(bang) {
+      el.classList.add(bang ? 'is-bang' : 'is-click');
+      word.textContent = bang ? 'طاخ!' : 'طقّ!';
+      sub.innerHTML = bang ? '<b>' + esc(who) + '</b> — ' + (mine ? 'برّا اللعبة' : 'برّا اللعبة') : 'الخانة فاضية — الخطر صار ' + odds(used + 1);
+      if (bang) { on('out'); if (!rm) tbl.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-9px,6px)' }, { transform: 'translate(7px,-5px)' }, { transform: 'translate(-4px,3px)' }, { transform: 'none' }], { duration: 380 }); }
+    }
+    var small = innerWidth < innerHeight;
+    return R.mount(stage, { pose: load ? 'open' : 'hero', used: used, on: on, fit: small ? 1.3 : 1.35, lookY: small ? .04 : .1 }).then(function (c) {
+      ctl = c;
+      if (!c) return fallback();
+      if (load) return c.load().then(function () { return wait(rm ? 300 : 700); }).then(function () { return finish(); });
+      return c.raise().then(function () { c.sway(true, 0); return wait(rm ? 0 : 260); })
+        .then(function () { return c.cock(); })
+        .then(function () { return tension(rm ? R.T.short.tension : T.tension); })
+        .then(function () { var pr = c.pull(!!data.bang); setTimeout(function () { result(!!data.bang); }, T.trigger + T.fall); return pr; })
+        .then(function () { c.sway(false); return finish(!!data.bang); });
+    });
+    // no WebGL: the big cylinder face does the same beats (turn on cock, tremble, flash)
+    function fallback() {
+      stage.innerHTML = '<div class="rv2d"><div class="cyl" style="transform:rotate(-60deg);transition:none">' + R.mini(used) + '</div></div>';   // one notch early; cocking turns it to the top
+      var cyl = stage.querySelector('.cyl');
+      if (load) { on('spin'); cyl.classList.add('spin'); return wait(rm ? 300 : 1600).then(function () { on('tick'); return finish(); }); }
+      on('raise');
+      return wait(rm ? 0 : 400).then(function () { on('cock'); cyl.style.transition = ''; cyl.style.transform = 'none'; return wait(T.cockLock); })
+        .then(function () { on('tick'); return tension(rm ? R.T.short.tension : T.tension); })
+        .then(function () { on(data.bang ? 'bang' : 'click'); result(!!data.bang); return wait(rm ? 600 : data.bang ? T.holdBang : T.holdClick); })
+        .then(function () { return finish(!!data.bang); });
+    }
+  };
+  (DW.revolver = DW.revolver || {}).moment = DW.liar.moment;
+  // the sound designer's files for each event (assets/sfx): DW.revolver.SFX[evt] -> name for DW.sfx.play. heartbeat_loop starts on tension-start and stops on tension-end.
+  DW.revolver.SFX = { spin: 'cylinder_spin', tick: 'cylinder_click', cock: 'hammer_cock', click: 'dry_fire', bang: 'gunshot', load: 'bullet_load',
+    'tension-start': 'heartbeat_loop', out: 'eliminated', stamp: 'liar_call', flip: 'card_flip_reveal' };
+
+  /* Match over. data = {winner:seat, out:[{seat, round}] (in the order they went out)}. onAgain(), onLobby(). */
+  DW.ui.showLiarOver = function (data, onAgain, onLobby, root) {
+    var st = DW.ui.state, a = once(function () { DW.ui.hide('over'); onAgain && onAgain(); }), l = once(function () { DW.ui.hide('over'); onLobby && onLobby(); });
+    var w = st.players[data.winner], mine = data.winner === st.me, rows = '';
+    (data.out || []).slice().reverse().forEach(function (o, i) {
+      rows += '<div class="lo-row">' + '<span class="rk num">' + (i + 2) + '</span>' + avatar(st.players[o.seat]) + '<span class="nm">' + esc(seatName(st, o.seat)) + '</span><span class="rd">طلع بالجولة <b class="num">' + o.round + '</b></span></div>';
+    });
+    var h = '<div class="ov over-ov"><div class="sheet over liar-over' + (mine ? ' kout' : '') + '">' + (mine ? '<div class="burst"></div>' + confetti() : '') +
+      '<div style="position:relative"><div class="lo-win">' + avatar(w) + '<span class="crown">' + ic('i-crown') + '</span></div>' +
+      '<h2>' + (mine ? 'آخر واحد صامد… أنت!' : esc(w.name) + ' آخر واحد صامد') + '</h2><p class="lo-sub">' + (mine ? 'نجوت من كل الطلقات' : 'هالمرة الحظ ما كان معك') + '</p></div>' +
+      '<div class="lo-list" style="position:relative">' + rows + '</div>' +
+      '<div class="acts" style="position:relative"><button class="btn btn-gold" data-a="again">' + ic('i-cards') + 'قيم ثاني</button>' +
+      '<button class="btn btn-ghost" data-a="lobby">' + ic('i-door') + 'رجوع للغرفة</button></div></div></div>';
+    var el = mount('over', h, root);
+    el.addEventListener('click', function (e) { if (e.target.closest('[data-a="again"]')) a(); if (e.target.closest('[data-a="lobby"]')) l(); });
+    return el;
+  };
+
+  /* Mode picker for the home tile «الكذّاب»: onPick('liar' | 'madaq'), onClose(), onLadder() opens «ترتيب القوة».
+     host = the home screen element (not a table). ready = {liar:true, madaq:true} greys a mode that is not wired yet («قريباً»). */
+  DW.ui.showModes = function (host, onPick, onClose, onLadder, ready) {
+    ready = ready || { liar: true, madaq: true };
+    var old = host.querySelector('.modes-ov'); if (old) old.parentNode.removeChild(old);
+    var chips = '<div class="mchips">' + [0, 1, 2, 3, 4].map(function (i) { return '<i style="--i:' + i + '"></i>'; }).join('') + '</div>';
+    function card(m, art, title, line, info) {
+      var on = ready[m];
+      return '<button class="lmode m-' + m + (on ? '' : ' soon') + '" data-m="' + m + '"' + (on ? '' : ' disabled') + '>' + (on ? '' : '<span class="ribbon">قريباً</span>') +
+        '<div class="mart felt-surface">' + art + '</div><h3>' + title + '</h3><p>' + line + '</p><div class="minfo">' + info + '</div></button>';
+    }
+    var h = '<div class="ov modes-ov"><div class="sheet modes"><button class="btn-icon mclose" data-a="close">' + ic('i-close') + '</button><h2>الكذّاب</h2><p class="msub">اختر الطور</p><div class="modes-row">' +
+      card('liar', '<img class="mgun" src="' + DW.revolver.BASE + 'revolver.png" alt=""><img class="card c1" src="' + DW.CARDS + 'back.svg" alt=""><img class="card c2" src="' + DW.CARDS + 'KS.svg" alt="">',
+        'الكذّاب', 'نزّل ورقك مقلوب وقل وش هو… واللي ينكشف يسحب الزناد', '<span>2 إلى 6 لاعبين</span><span>مسدس لكل لاعب</span>') +
+      card('madaq', chips + '<img class="card c3" src="' + DW.CARDS + 'AS.svg" alt=""><img class="card c4" src="' + DW.CARDS + 'AH.svg" alt=""><img class="card c5" src="' + DW.CARDS + 'AD.svg" alt=""><img class="card c6" src="' + DW.CARDS + 'AC.svg" alt="">',
+        'مداقش', 'ادخل بفلوسك على أقوى يد، فاوض صاحب الجلسة واجمع الملايين', '<span>2 إلى 6 لاعبين</span><span><b class="num">100,000</b> لكل لاعب</span>') +
+      '</div><button class="btn btn-ghost btn-sm mladder" data-a="ladder">' + ic('i-star') + 'ترتيب القوة في مداقش</button>' +
+      (DW.revolver.CREDIT ? '<p class="mcredit">نموذج المسدس: <bdi dir="ltr">' + esc(DW.revolver.CREDIT.en) + '</bdi></p>' : '') + '</div></div>';   // CC BY needs the credit where the gun is shown
+    host.insertAdjacentHTML('beforeend', h);
+    var el = host.lastElementChild, close = function () { if (el.parentNode) el.parentNode.removeChild(el); };
+    el.addEventListener('click', function (e) {
+      var m = e.target.closest('[data-m]');
+      if (m && !m.disabled) { close(); if (onPick) onPick(m.getAttribute('data-m')); return; }
+      if (e.target.closest('[data-a="ladder"]')) { if (onLadder) onLadder(); return; }
+      if (e.target.closest('[data-a="close"]') || e.target === el) { close(); if (onClose) onClose(); }
+    });
+    return el;
+  };
+
+
+  /* ======================================================================================================
+     ================= «مداقش» (chips + hand strength) — data + callbacks only, the engine decides =================
+     State (kind:'madaq'): players[i] = {name, av, avc, team:i, cards:4, bot?, thinking?, money, entry: amount | 0 («ما دش») | null (not yet),
+                                         boss?: true (صاحب الجلسة = highest entry), deal?: amount (took the boss's offer and left),
+                                         debt?: amount he owes in total, waiting?: true (broke, no loan: «ينطر»)}
+       madaq = { pot, target: 1000000..5000000, round, cat: my hand category id (DW.MADAQ_LADDER), boss: seat,
+                 shown: {seat: {cards, cat, win}} (showdown), result: {text, bonus} (showdown line), debts: true (shows «الديون») }
+       hand = [{c:'QS'}, ...]  (4 cards)
+     Money is shown with DW.money(): 100,000 · 1.2M. Short chips use DW.moneyShort(): 25K.
+     ====================================================================================================== */
+  DW.money = function (n) {
+    n = Math.round(n || 0); var a = Math.abs(n), sg = n < 0 ? '-' : '';
+    if (a >= 1e6) return sg + String(+(a / 1e6).toFixed(a >= 1e7 ? 1 : 2)) + 'M';
+    return sg + String(a).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  };
+  DW.moneyShort = function (n) { var a = Math.abs(n || 0); return a >= 1e6 ? DW.money(n) : a >= 1000 ? String(+(n / 1000).toFixed(a % 1000 ? 1 : 0)) + 'K' : String(n); };
+  // strongest first (owner's order, 2026-12-05)
+  DW.MADAQ_LADDER = [
+    { id: 'aces4', name: 'أربع إكك', ex: ['AS', 'AH', 'AD', 'AC'] },
+    { id: 'quads', name: 'أربع متشابهة', ex: ['KS', 'KH', 'KD', 'KC'] },
+    { id: 'sflush', name: 'سلسلة من نفس الشكل', ex: ['10H', 'JH', 'QH', 'KH'] },
+    { id: 'flush', name: 'أربع من نفس الشكل', ex: ['AS', 'JS', '10S', '9S'] },
+    { id: 'trips', name: 'ثلاث متشابهة', ex: ['QS', 'QH', 'QD', '9C'] },
+    { id: 'twopair', name: 'زوجين', ex: ['JS', 'JD', '10H', '10C'] },
+    { id: 'straight', name: 'سلسلة', ex: ['9D', '10S', 'JH', 'QC'] },
+    { id: 'pair', name: 'زوج', ex: ['KD', 'KC', 'JS', '9H'] },
+    { id: 'high', name: 'أعلى ورقة', ex: ['AH', 'QS', '10D', '9C'] }
+  ];
+  DW.madaqCat = function (id) { for (var i = 0; i < DW.MADAQ_LADDER.length; i++) if (DW.MADAQ_LADDER[i].id === id) return DW.MADAQ_LADDER[i].name; return ''; };
+  function chipIc() { return '<i class="mcoin"></i>'; }
+  function madaqSeat(st, seat, p) {
+    var M = st.madaq || {}, r = { cls: '', badge: '', chip: '', low: '<div class="teambar"></div>', shown: '' };
+    if (p.waiting) { r.cls = ' out mwait'; r.badge = '<span class="badge"><span class="tag tag-out">ينطر</span></span>'; }
+    else if (p.boss) r.badge = '<span class="badge"><span class="tag tag-boss">' + ic('i-crown') + 'صاحب الجلسة</span></span>';
+    else if (p.bot) r.badge = '<span class="badge"><span class="tag tag-bot">بوت</span></span>';
+    if (p.deal) r.chip = '<span class="bidchip mdeal">انسحب <b class="num">+' + DW.moneyShort(p.deal) + '</b></span>';
+    else if (p.entry > 0) r.chip = '<span class="bidchip ment' + (p.boss ? ' high' : '') + '">' + chipIc() + '<b class="num">' + DW.moneyShort(p.entry) + '</b></span>';
+    else if (p.entry === 0) r.chip = '<span class="bidchip pass">ما دش</span>';
+    if (p.deal || p.entry === 0) r.cls += ' mfold';
+    r.meta = '<div class="meta mmoney">' + chipIc() + '<span class="num">' + DW.money(p.money) + '</span>' + (st.turn === seat ? '<span class="turnlbl">· دوره</span>' : '') + '</div>';
+    if (p.debt) r.low = '<div class="mdebt">دين <b class="num">' + DW.money(p.debt) + '</b></div>';
+    var sh = M.shown && M.shown[seat];
+    if (sh) r.shown = '<div class="proj mshown' + (sh.win ? ' win' : '') + '"><div class="pj"><span class="pjf">' + sh.cards.map(function (c) { return img(c); }).join('') + '</span><span class="pjn">' + DW.madaqCat(sh.cat) + '</span></div></div>';
+    return r;
+  }
+  function madaqCentre(st) {
+    var M = st.madaq || {}, n = Math.max(0, Math.min(9, Math.ceil((M.pot || 0) / 40000))), h = '';
+    for (var i = 0; i < n; i++) h += '<i style="--i:' + i + ';--x:' + (((i * 37) % 9) - 4) + 'px"></i>';
+    return '<div class="trick madaq-c"><div class="mpot' + (M.pot ? '' : ' empty') + '"><div class="mstack">' + h + '</div><span class="k">الجلسة</span><b class="num">' + DW.money(M.pot || 0) + '</b></div></div>';
+  }
+  function madaqContractHTML(st) {
+    var M = st.madaq || {};
+    return '<div class="contract madaq"><div class="blk"><span class="k">الجولة</span><span class="v num">' + (M.round || 1) + '</span></div><span class="sep"></span>' +
+      '<div class="blk"><span class="k">صاحب الجلسة</span><span class="v mboss">' + (M.boss != null ? ic('i-crown') + esc(seatName(st, M.boss)) : '—') + '</span></div></div>';
+  }
+  function madaqInfoHTML(st) {
+    var M = st.madaq || {}, me = st.players[st.me], t = M.target || 1e6;
+    return '<div class="score madaq-info"><h4><span>فلوسك</span><span>الهدف <b class="num">' + DW.money(t) + '</b></span></h4>' +
+      '<div class="mbal">' + chipIc() + '<b class="num">' + DW.money(me.money) + '</b></div>' +
+      '<div class="bar"><b style="width:' + Math.min(100, me.money / t * 100).toFixed(1) + '%;background:var(--gold)"></b></div>' +
+      (M.cat ? '<div class="mcat">يدك: <b>' + DW.madaqCat(M.cat) + '</b></div>' : '') + '</div>';
+  }
+  function madaqResultHTML(st) {
+    var R0 = st.madaq && st.madaq.result;
+    if (!R0) return '<div hidden></div>';
+    return '<div class="mres"><span>' + esc(R0.text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>') + '</span>' +
+      (R0.bonus ? '<span class="mbonus">' + ic('i-star') + 'الديوانية ضاعفت ربحك <b class="num">+' + DW.money(R0.bonus) + '</b></span>' : '') + '</div>';
+  }
+  // a layer on a table (mount) or, given a host that is not a table (home / how-to), straight into that host
+  function layer(kind, html, host) {
+    if (host && !host.querySelector('.tbl') && !host.classList.contains('tbl')) {
+      var old = host.querySelector('[data-layer="' + kind + '"]'); if (old) old.parentNode.removeChild(old);
+      host.insertAdjacentHTML('beforeend', html); var el = host.lastElementChild; el.setAttribute('data-layer', kind); return el;
+    }
+    return mount(kind, html, host);
+  }
+  function closeLayer(el, kind) { if (el.getAttribute('data-layer')) { if (el.parentNode) el.parentNode.removeChild(el); } else DW.ui.hide(kind); }
+  // amount field: digits only, shown with commas; − / + step; clamped
+  function amtHTML(v, cls) { return '<span class="mstep ' + (cls || '') + '"><button data-s="-">−</button><input class="num" inputmode="numeric" value="' + DW.money(v) + '"><button data-s="+">+</button></span>'; }
+  function amtVal(box) { return +(box.querySelector('input').value.replace(/[^\d]/g, '')) || 0; }
+  function amtBind(box, min, max, step) {
+    var inp = box.querySelector('input');
+    function set(v) { v = Math.max(min, Math.min(max, Math.round(v / 1000) * 1000)); inp.value = DW.money(v); }
+    box.addEventListener('click', function (e) { var b = e.target.closest('[data-s]'); if (b) set(amtVal(box) + (b.getAttribute('data-s') === '+' ? step : -step)); });
+    inp.addEventListener('change', function () { set(amtVal(box)); });
+    return set;
+  }
+
+  /* «ترتيب القوة»: the hand ladder with real cards, strongest first; myCat lights my row («يدك»). host = a table root (default) or any element. */
+  DW.ui.showLadder = function (myCat, onClose, host) {
+    var h = '<div class="ov ladder-ov"><div class="sheet mladder-sheet"><button class="btn-icon mclose" data-a="close">' + ic('i-close') + '</button><h2>ترتيب القوة</h2><p class="msub">من الأقوى للأضعف · كل يد 4 أوراق</p><ol class="mlad">';
+    DW.MADAQ_LADDER.forEach(function (r, i) {
+      h += '<li class="' + (r.id === myCat ? 'mine' : '') + '"><span class="rk num">' + (i + 1) + '</span><span class="nm">' + r.name + (r.id === myCat ? '<em>يدك</em>' : '') + '</span><span class="pjf">' + r.ex.map(function (c) { return img(c); }).join('') + '</span></li>';
+    });
+    var el = layer('ladder', h + '</ol></div></div>', host);
+    el.addEventListener('click', function (e) { if (e.target.closest('[data-a="close"]') || e.target === el) { closeLayer(el, 'ladder'); if (onClose) onClose(); } });
+    var mine = el.querySelector('li.mine'), ol = el.querySelector('.mlad');   // scroll only the list (scrollIntoView also shifts the screen)
+    if (mine) ol.scrollTop = Math.max(0, mine.offsetTop - ol.offsetTop - ol.clientHeight / 2 + mine.offsetHeight / 2);
+    return el;
+  };
+
+  /* Entering: data = {balance, min:1000, amount?, high:{seat, amount}|null, cat}. onEnter(amount) for «دش», onSkip() for «ما أدش».
+     Slider + quick chips (1K 5K 10K 50K 100K set the amount) + «أول إن» (everything). A bar drains to state.turnDeadline. */
+  DW.ui.showEnter = function (data, onEnter, onSkip, root) {
+    var st = DW.ui.state, max = data.balance, min = Math.min(max, data.min || 1000), v = Math.min(max, Math.max(min, data.amount || (data.high ? data.high.amount : 10000)));
+    var cb = once(function (x) { DW.ui.hide('enter'); if (x === 'skip') { if (onSkip) onSkip(); } else if (onEnter) onEnter(x); });
+    var tf = turnFrac(st), left = ((st.turnTime || 20) * tf).toFixed(2);
+    var h = '<div class="dock menter">' + (st.turnDeadline || st.turnLeft != null ? '<div class="dock-timer"><b style="--f0:' + tf.toFixed(3) + ';animation-duration:' + left + 's"></b></div>' : '') +
+      '<div class="dock-head"><h3>تدش؟</h3>' + (data.cat ? '<span class="mcatp">يدك: <b>' + DW.madaqCat(data.cat) + '</b></span>' : '') + '<span class="grow"></span><span class="sub">' +
+      (data.high ? 'أعلى دشّة <b class="num">' + DW.money(data.high.amount) + '</b> · ' + esc(seatName(st, data.high.seat)) : 'ما أحد دش للحين') + '</span></div>' +
+      '<div class="mamt"><b class="num" data-v>' + DW.money(v) + '</b><small>من <span class="num">' + DW.money(max) + '</span></small></div>' +
+      '<input class="mrange" type="range" min="' + min + '" max="' + max + '" step="1000" value="' + v + '">' +
+      '<div class="mquick">' + [1000, 5000, 10000, 50000, 100000].map(function (q) { return '<button data-q="' + q + '"' + (q > max ? ' disabled' : '') + '>' + DW.moneyShort(q) + '</button>'; }).join('') +
+      '<button data-q="all" class="allin">أول إن</button></div>' +
+      '<div class="macts"><button class="btn btn-ghost" data-a="skip">ما أدش</button><button class="btn btn-gold" data-a="enter">' + chipIc() + 'دش <span class="num" data-v2>' + DW.money(v) + '</span></button></div></div>';
+    var el = mount('enter', h, root), rng = el.querySelector('.mrange');
+    function set(x) {
+      v = Math.max(min, Math.min(max, x)); rng.value = v; rng.style.setProperty('--p', ((v - min) / Math.max(1, max - min) * 100).toFixed(1) + '%');
+      el.querySelector('[data-v]').textContent = DW.money(v); el.querySelector('[data-v2]').textContent = DW.money(v);
+      el.querySelectorAll('[data-q]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-q') === 'all' ? v === max : +b.getAttribute('data-q') === v); });
+    }
+    rng.addEventListener('input', function () { set(+rng.value); });
+    el.addEventListener('click', function (e) {
+      var q = e.target.closest('[data-q]'); if (q && !q.disabled) set(q.getAttribute('data-q') === 'all' ? max : +q.getAttribute('data-q'));
+      var a = e.target.closest('[data-a]'); if (a) cb(a.getAttribute('data-a') === 'skip' ? 'skip' : v);
+    });
+    set(v); return el;
+  };
+
+  /* The boss's table: data = {balance, rows:[{seat, entry, offer?, counter?, state:'open'|'sent'|'countered'|'accepted'|'refused',
+       history:[{by:'me'|'him', kind:'offer'|'counter'|'refuse'|'accept', amount}]}]}
+     cb = {offer(seat, amount), accept(seat) (take his counter), reveal() («نكشف»)}. Offers are paid from the boss's own balance.
+     The layer stays open while haggling: call it again with new data to update it. «نكشف» closes it. */
+  DW.ui.showHaggle = function (data, cb, root) {
+    var st = DW.ui.state, K = { offer: 'عرضت', counter: 'طلب', refuse: 'رفض', accept: 'قبل' };
+    var h = '<div class="ov mhag-ov"><div class="sheet mhag"><div class="mhag-head"><span class="crown">' + ic('i-crown') + '</span><div><h2>صاحب الجلسة</h2><p>اعرض على الداشّين ينسحبون — العرض من فلوسك</p></div>' +
+      '<span class="grow"></span><span class="mbal-s">فلوسك ' + chipIc() + '<b class="num">' + DW.money(data.balance) + '</b></span></div><div class="mrows">';
+    data.rows.forEach(function (r) {
+      var p = st.players[r.seat];
+      var hist = (r.history || []).slice(-3).map(function (x) { return '<span class="hx ' + x.by + ' ' + x.kind + '">' + K[x.kind] + (x.amount ? ' <b class="num">' + DW.moneyShort(x.amount) + '</b>' : '') + '</span>'; }).join('<i class="hsep"></i>');
+      h += '<div class="mrow s-' + r.state + '" data-seat="' + r.seat + '">' + avatar(p) + '<div class="who"><b>' + esc(seatName(st, r.seat)) + '</b><span>دش <span class="num">' + DW.money(r.entry) + '</span></span></div>' +
+        '<div class="hist">' + (hist || '<span class="hx none">ما عرضت عليه للحين</span>') + '</div><div class="act">';
+      if (r.state === 'accepted') h += '<span class="mok">' + ic('i-check') + 'انسحب بـ <b class="num">' + DW.money(r.offer) + '</b></span>';
+      else if (r.state === 'refused') h += '<span class="mno">رفض — يكشف معك</span>';
+      else {
+        if (r.state === 'countered') h += '<button class="btn btn-gold btn-sm" data-a="accept">قبول <span class="num">' + DW.money(r.counter) + '</span></button>';
+        h += amtHTML(r.offer || Math.round(r.entry * 1.2 / 1000) * 1000) + '<button class="btn btn-felt btn-sm" data-a="offer"' + (r.state === 'sent' ? ' disabled' : '') + '>' + (r.state === 'sent' ? 'بانتظاره…' : 'أرسل') + '</button>';
+      }
+      h += '</div></div>';
+    });
+    h += '</div><div class="mhag-foot"><span class="note">اللي ما انسحب يكشف ورقه معك</span><button class="btn btn-gold" data-a="reveal">' + ic('i-cards') + 'نكشف</button></div></div></div>';
+    var el = mount('haggle', h, root);
+    el.querySelectorAll('.mrow .mstep').forEach(function (b) { amtBind(b, 1000, data.balance, 5000); });
+    el.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-a]'); if (!a || a.disabled) return;
+      var row = e.target.closest('.mrow'), seat = row ? +row.getAttribute('data-seat') : null, k = a.getAttribute('data-a');
+      if (k === 'offer' && cb.offer) cb.offer(seat, amtVal(row.querySelector('.mstep')));
+      if (k === 'accept' && cb.accept) cb.accept(seat);
+      if (k === 'reveal') { DW.ui.hide('haggle'); if (cb.reveal) cb.reveal(); }
+    });
+    return el;
+  };
+
+  /* An offer to me: data = {from:seat, amount, entry (mine), history:[...]}. cb = {accept(), refuse(), counter(amount)}. */
+  DW.ui.showOffer = function (data, cb, root) {
+    var st = DW.ui.state, p = st.players[data.from], fire = once(function (x) { DW.ui.hide('offer'); if (cb[x.k]) cb[x.k](x.v); });
+    var K = { offer: 'عرض', counter: 'طلبت', refuse: 'رفضت', accept: 'قبلت' };
+    var hist = (data.history || []).slice(-3).map(function (x) { return '<span class="hx ' + x.by + ' ' + x.kind + '">' + K[x.kind] + (x.amount ? ' <b class="num">' + DW.moneyShort(x.amount) + '</b>' : '') + '</span>'; }).join('<i class="hsep"></i>');
+    var h = '<div class="dock moffer"><div class="mo-head">' + avatar(p) + '<div class="mo-t"><span class="tag tag-boss">' + ic('i-crown') + 'صاحب الجلسة</span>' +
+      '<p>عرض من <b>' + esc(p.name) + '</b>: <b class="amt num">' + DW.money(data.amount) + '</b> وتنسحب</p>' +
+      '<small>دشّيت بـ <span class="num">' + DW.money(data.entry) + '</span></small>' + (hist ? '<div class="hist">' + hist + '</div>' : '') + '</div></div>' +
+      '<div class="mo-acts"><button class="btn btn-gold" data-a="accept">' + ic('i-check') + 'قبول</button><button class="btn btn-ghost" data-a="counter">عرض مضاد</button><button class="btn btn-red" data-a="refuse">رفض</button></div>' +
+      '<div class="mo-counter"><span>اطلب</span>' + amtHTML(Math.round(data.amount * 1.5 / 1000) * 1000) + '<button class="btn btn-felt btn-sm" data-a="send">أرسل الطلب</button></div></div>';
+    var el = mount('offer', h, root), box = el.querySelector('.mo-counter .mstep');
+    amtBind(box, data.amount + 1000, 1e7, 5000);
+    el.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-a]'); if (!a) return; var k = a.getAttribute('data-a');
+      if (k === 'counter') { el.classList.toggle('countering'); return; }
+      fire(k === 'send' ? { k: 'counter', v: amtVal(box) } : { k: k });
+    });
+    return el;
+  };
+
+  /* Chips flying: from a seat avatar to the pot (enter) or from the pot to winners (payout). Decoration only; done() always fires. */
+  DW.madaq = {
+    chips: function (root, fromEl, toEl, count, done, duration) {
+      var ms = dur(duration, 460); count = Math.max(1, Math.min(8, count || 4)); var left = count;
+      if (!ms || !fromEl || !toEl) { if (done) done(); return; }
+      var a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect(), L = document.querySelector('.fly-layer');
+      if (!L) { L = document.createElement('div'); L.className = 'fly-layer'; document.body.appendChild(L); }
+      for (var i = 0; i < count; i++) (function (i) {
+        var c = document.createElement('i'); c.className = 'mfly'; c.style.cssText = 'left:' + (a.left + a.width / 2 - 13) + 'px;top:' + (a.top + a.height / 2 - 13) + 'px';
+        L.appendChild(c);
+        var dx = b.left + b.width / 2 - a.left - a.width / 2 + (i % 3 - 1) * 8, dy = b.top + b.height / 2 - a.top - a.height / 2 - i * 3;
+        c.animate([{ transform: 'translate(0,0) scale(.7)', opacity: 0 }, { opacity: 1, offset: .15 }, { transform: 'translate(' + dx * .5 + 'px,' + (dy * .5 - 40) + 'px) scale(1.1)', offset: .5 },
+          { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.9)', opacity: 1 }], { duration: ms, delay: i * 55, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'both' })
+          .addEventListener('finish', function () { c.remove(); if (!--left && done) done(); });
+      })(i);
+    },
+    // events «enter» / «payout»: chips from a seat to the pot, or from the pot to each winner (split pots: several positions)
+    enter: function (root, pos, amount, done) { var t = root.querySelector('.tbl') || root; DW.madaq.chips(root, t.querySelector('.seat.p' + pos + ' .av'), t.querySelector('.mpot'), Math.ceil(amount / 20000) + 1, done); },
+    payout: function (root, positions, done) {
+      var t = root.querySelector('.tbl') || root, pot = t.querySelector('.mpot'), left = positions.length;
+      if (!left) { if (done) done(); return; }
+      positions.forEach(function (pos) { DW.madaq.chips(root, pot, t.querySelector('.seat.p' + pos + ' .av'), 6, function () { if (!--left && done) done(); }); });
+    }
+  };
+
+  /* Broke: «خلصت فلوسك». data = {amount (suggested loan)}. onAsk(amount) for «اطلب قرض», onWait() to sit out («ينطر»). */
+  DW.ui.showBroke = function (data, onAsk, onWait, root) {
+    var fire = once(function (x) { DW.ui.hide('broke'); if (x.k === 'ask') { if (onAsk) onAsk(x.v); } else if (onWait) onWait(); });
+    var h = '<div class="ov"><div class="sheet mbroke"><div class="mempty">' + chipIc() + '<b class="num">0</b></div><h2>خلصت فلوسك</h2>' +
+      '<p class="msub">اطلب قرض من ربعك وكمّل، أو انطر لين تخلص الجولة</p><div class="mbr-amt"><span>المبلغ</span>' + amtHTML(data.amount || 50000) + '</div>' +
+      '<div class="acts"><button class="btn btn-gold" data-a="ask">' + ic('i-users') + 'اطلب قرض</button><button class="btn btn-ghost" data-a="wait">أنطر</button></div></div></div>';
+    var el = mount('broke', h, root), box = el.querySelector('.mstep'); amtBind(box, 5000, 1e6, 5000);
+    el.addEventListener('click', function (e) { var a = e.target.closest('[data-a]'); if (a) fire({ k: a.getAttribute('data-a'), v: amtVal(box) }); });
+    return el;
+  };
+  /* Someone asks me for a loan: data = {from:seat, amount, balance (mine)}. onLend(amount), onNo(). */
+  DW.ui.showLoanAsk = function (data, onLend, onNo, root) {
+    var st = DW.ui.state, p = st.players[data.from], fire = once(function (x) { DW.ui.hide('loan'); if (x.k === 'lend') { if (onLend) onLend(x.v); } else if (onNo) onNo(); });
+    var h = '<div class="dock mloan"><div class="mo-head">' + avatar(p) + '<div class="mo-t"><span class="tag tag-out">خلصت فلوسه</span><p>طلب قرض من <b>' + esc(p.name) + '</b>: <b class="amt num">' + DW.money(data.amount) + '</b></p>' +
+      '<small>يرجّعها من أرباحه · فلوسك <span class="num">' + DW.money(data.balance) + '</span></small></div></div>' +
+      '<div class="mo-acts">' + amtHTML(data.amount) + '<button class="btn btn-gold" data-a="lend">' + chipIc() + 'أقرضه</button><button class="btn btn-ghost" data-a="no">لا</button></div></div>';
+    var el = mount('loan', h, root), box = el.querySelector('.mstep'); amtBind(box, 1000, data.balance, 5000);
+    el.addEventListener('click', function (e) { var a = e.target.closest('[data-a]'); if (a && !a.closest('.mstep')) fire({ k: a.getAttribute('data-a'), v: amtVal(box) }); });
+    return el;
+  };
+  /* Debts: data = {rows:[{debtor, lender, amount}]}. Rows where I am the lender get «طالب» / «سامح». cb = {demand(debtor), forgive(debtor), close()}. */
+  DW.ui.showDebts = function (data, cb, root) {
+    var st = DW.ui.state, h = '<div class="ov"><div class="sheet mdebts"><button class="btn-icon mclose" data-a="close">' + ic('i-close') + '</button><h2>الديون</h2><div class="mdl">';
+    if (!data.rows.length) h += '<p class="msub">ما على أحد شي</p>';
+    data.rows.forEach(function (r) {
+      var mine = r.lender === st.me, me = r.debtor === st.me;
+      h += '<div class="mdr' + (mine ? ' mine' : '') + (me ? ' me' : '') + '" data-d="' + r.debtor + '">' + avatar(st.players[r.debtor]) + '<span class="t">' + (me ? 'عليك لـ <b>' + esc(seatName(st, r.lender)) + '</b>' : mine ? 'لك على <b>' + esc(seatName(st, r.debtor)) + '</b>' : 'على <b>' + esc(seatName(st, r.debtor)) + '</b> لـ <b>' + esc(seatName(st, r.lender)) + '</b>') + '</span>' +
+        '<b class="amt num">' + DW.money(r.amount) + '</b>' + (mine ? '<button class="btn btn-gold btn-sm" data-a="demand">طالب</button><button class="btn btn-ghost btn-sm" data-a="forgive">سامح</button>' : '') + '</div>';
+    });
+    var el = mount('debts', h + '</div></div></div>', root);
+    el.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-a]'); if (!a) return; var k = a.getAttribute('data-a'), row = a.closest('.mdr');
+      if (k === 'close') { DW.ui.hide('debts'); if (cb && cb.close) cb.close(); return; }
+      if (cb && cb[k]) cb[k](+row.getAttribute('data-d'));
+    });
+    return el;
+  };
+  /* Match over: data = {winner:seat, target, rows:[{seat, money}]}. onAgain(), onLobby(). */
+  DW.ui.showMadaqOver = function (data, onAgain, onLobby, root) {
+    var st = DW.ui.state, a = once(function () { DW.ui.hide('over'); onAgain && onAgain(); }), l = once(function () { DW.ui.hide('over'); onLobby && onLobby(); });
+    var w = st.players[data.winner], mine = data.winner === st.me, rows = '';
+    data.rows.slice().sort(function (x, y) { return y.money - x.money; }).forEach(function (r, i) {
+      rows += '<div class="lo-row' + (r.seat === data.winner ? ' top' : '') + '"><span class="rk num">' + (i + 1) + '</span>' + avatar(st.players[r.seat]) + '<span class="nm">' + esc(seatName(st, r.seat)) + '</span>' +
+        '<span class="mtr"><b style="width:' + Math.min(100, r.money / data.target * 100).toFixed(1) + '%"></b></span><span class="rd num">' + DW.money(r.money) + '</span></div>';
+    });
+    var h = '<div class="ov over-ov"><div class="sheet over liar-over madaq-over' + (mine ? ' kout' : '') + '">' + (mine ? '<div class="burst"></div>' + confetti() : '') +
+      '<div style="position:relative"><div class="lo-win">' + avatar(w) + '<span class="crown">' + ic('i-crown') + '</span></div>' +
+      '<h2>' + (mine ? 'وصلت ' + DW.money(data.target) + '!' : esc(w.name) + ' أول من وصل ' + DW.money(data.target)) + '</h2><p class="lo-sub">' + (mine ? 'أول واحد يوصل الهدف — الديوانية لك' : 'الهدف راح لغيرك هالمرة') + '</p></div>' +
+      '<div class="lo-list" style="position:relative">' + rows + '</div>' +
+      '<div class="acts" style="position:relative"><button class="btn btn-gold" data-a="again">' + ic('i-cards') + 'قيم ثاني</button><button class="btn btn-ghost" data-a="lobby">' + ic('i-door') + 'رجوع للغرفة</button></div></div></div>';
     var el = mount('over', h, root);
     el.addEventListener('click', function (e) { if (e.target.closest('[data-a="again"]')) a(); if (e.target.closest('[data-a="lobby"]')) l(); });
     return el;
