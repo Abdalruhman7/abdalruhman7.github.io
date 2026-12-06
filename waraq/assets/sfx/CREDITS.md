@@ -86,11 +86,12 @@ No attribution is legally required; we credit the authors anyway. Licences check
 | card_flip_reveal_2 | flips (24.62 s) + kenney card-place-3 (-9 dB, on the snap) |
 | count_tick_1 | sticks (one light wooden stick tap) |
 | eliminated_1 | piano (low minor second + timpani, first 1.5 s, faded) + inpiano (-6 dB, low thud) |
-| **Baloot projects (2026-12-05)** - the stronger the project, the bigger the hit | |
-| project_sira_1 | hit (1.35 s table hit, -3 dB) + kenney chips-collide-1 (40 ms) + chip-lay-3 (-2 dB, 140 ms) |
-| project_fifty_1 | palm (3.35 s slap) + kenney chips-stack-1 (30 ms) + chips-stack-4 (180 ms) + chips-collide-1 (-3 dB, 320 ms) |
-| project_hundred_1 | bang (2.25 s table bang) + kenney chips-handle-1 + palm (1.4 s, -4 dB, 300 ms) + chips-stack-1 (-2 dB, 450 ms) |
-| project_400_1 | slam (table slam, things rattling) + fist (-4 dB) + kenney chips-handle-5 + chips-stack-1 (350 ms later) + piano (low piano + timpani boom, -4 dB) |
+| **Baloot projects (2026-12-06)** - a Kuwaiti man calls the project, louder for bigger ones | |
+| project_sira_1 | voice «سرا!» |
+| project_fifty_1 | voice «خمسين!» |
+| project_hundred_1 | voice «مية!» (breathy tail cut) |
+| project_400_1 | voice «أربع مية!!» |
+| | Voice "Jassim Almathkour" from the ElevenLabs voice library (https://elevenlabs.io/app/voice-library), made on a paid Starter plan, which allows commercial use. Takes and raw files in DiwaniyatAlWaraq-src/sfx/voice_jassim. |
 
 Processing: high-pass/low-pass, layers lined up on their hit, tight head and tail, a soft clipper on the
 spike of the slaps, bangs, gunshot and metal clicks (at most 3-5 dB), and a peak limiter set to -3 dBFS (MP3s a further -0.6 dB).

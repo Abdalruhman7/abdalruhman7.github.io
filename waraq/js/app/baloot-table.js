@@ -59,16 +59,21 @@
       tricks: G.tricks.slice(), raw: G.raw.slice(), scores: G.scores.slice(), dealer: G.dealer, turn: game.current(G), best: null,
       buyCard: G.phase === 'bid' ? G.buyCard : null, contract: contractOf(G),
       bidding: G.phase === 'bid' ? { round: G.bidRound, said: said } : null,
-      shown: G.shown && G.plays.length < 8 ? shownOf(G) : null
+      shown: G.shown ? shownOf(G, M) : null
     };
   }
   // G.shown: compared after trick 1 (team, top, beaten); its list grows in trick 2 as each winner shows his own on his turn
-  function shownOf(G) {
-    var by = {}, top = G.shown.top, lost = G.shown.beaten[0];
-    G.shown.list.forEach(function (p) { (by[p.seat] = by[p.seat] || []).push({ name: PJ_AR[p.type], cards: p.cards.map(imgId) }); });
+  // shown cards stay PJ_SHOW_MS from when that player put them down (M.pjAt), then go (owner 2026-12-06: about 5 s)
+  var PJ_SHOW_MS = 5000;
+  function shownOf(G, M) {
+    var by = {}, top = G.shown.top, lost = G.shown.beaten[0], at = M.pjAt || {};
+    G.shown.list.forEach(function (p) {
+      if (!at[p.seat] || Date.now() - at[p.seat] > PJ_SHOW_MS) return;
+      (by[p.seat] = by[p.seat] || []).push({ name: PJ_AR[p.type], cards: p.cards.map(imgId) });
+    });
     var text = 'المشاريع **' + teamWord(G.shown.team) + '**' + (!lost ? '' : lost.type === top ? ' — ' + PJ_AR[top] + ' بـ' + PJ_AR[lost.type] + '، والأعلى ورقة يغلب'
       : ' — ال' + PJ_AR[top] + ' أعلى من ال' + PJ_AR[lost.type]);
-    return { shown: by, result: { team: G.shown.team, text: text } };
+    return { shown: by, result: G.plays.length < 8 ? { team: G.shown.team, text: text } : null };
   }
   // the strongest project's own sound: the bigger the project, the bigger the hit
   function projSound(types, delay) {
@@ -409,7 +414,7 @@
           });
         }).then(function () {
           U.best = null; U.trick = []; U.tricks = ev.tricks.slice(); U.raw = ev.raw.slice();
-          if (ev.tricks[0] + ev.tricks[1] === 2) U.shown = null; // projects are shown through trick 2
+          if (ev.tricks[0] + ev.tricks[1] === 2 && U.shown) U.shown.result = null; // the result line goes after trick 2; cards go on their own timer
           render(M);
           pulse(M.el.querySelector('.score .team.' + (ev.team === 0 ? 'us' : 'them') + ' .tk .num'));
           DW.sfx.play('score', 40);
@@ -417,11 +422,13 @@
           return sleep(ms('afterSweep'));
         });
       case 'projects-won': // compared after trick 1: who takes the projects (cards come out in trick 2)
-        U.shown = shownOf(M.G); render(M);
+        M.pjAt = {}; U.shown = shownOf(M.G, M); render(M);
         log(M, U.shown.result.text.replace(/\*\*/g, ''));
         return sleep(ms('decided'));
       case 'projects-shown': // in trick 2, on this player's turn, before his card: the cards go down with the project's sound
-        U.shown = shownOf(M.G); render(M);
+        M.pjAt = M.pjAt || {}; M.pjAt[ev.seat] = Date.now();
+        U.shown = shownOf(M.G, M); render(M);
+        setTimeout(function () { if (!M.dead && M.U.shown) { delete M.U.shown.shown[ev.seat]; render(M); } }, PJ_SHOW_MS + 30);
         DW.sfx.play('reveal_card');
         projSound(ev.list.map(function (p) { return p.type; }), 120);
         log(M, said(ev.seat, 'عرض المشروع: ' + ev.list.map(function (p) { return PJ_AR[p.type]; }).join(' + ')));
