@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Red Lens | ألعاب أبو داحم</title>
-<meta name="description" content="ألعاب أبو داحم: توب 10، ديوانية الورق، RANK S، تحدي الديوانية، درب الحروف ومسدس الروليت. كلها مجانية وتنزل من لانشر Red Lens.">
+<meta name="description" content="ألعاب أبو داحم: توب 10، لقطها!، ديوانية الورق، RANK S، تحدي الديوانية، درب الحروف ومسدس الروليت. كلها مجانية وتنزل من لانشر Red Lens.">
 <meta property="og:title" content="Red Lens | ألعاب أبو داحم">
-<meta property="og:description" content="كل لعبة بدأت بفكرة. ست ألعاب مجانية للكمبيوتر في لانشر واحد.">
+<meta property="og:description" content="كل لعبة بدأت بفكرة. سبع ألعاب مجانية للكمبيوتر في لانشر واحد.">
 <meta property="og:image" content="assets/shots/top10.webp">
 <meta name="theme-color" content="#08080c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -288,7 +288,7 @@ function blip(freq, len, type = 'sine', vol = .05) {
 // counts: launcher installs come from GitHub's download numbers, browser plays from a small public counter
 // shortcut: abacus.jasoncameron.dev is a free counter with no uptime promise; move to his own backend if it ever fails
 const ABACUS = 'https://abacus.jasoncameron.dev', SHOW_FROM = 10; // tiny numbers are hidden until they grow
-const CATALOG_ID = { 'rank-s': 'rank-s', diwaniya: 'diwaniya-quiz', top10: 'top10', waraq: 'diwaniyat-alwaraq', darb: 'darb-al-huruf', roulette: 'russian-roulette' };
+const CATALOG_ID = { laqatha: 'laqatha', 'rank-s': 'rank-s', diwaniya: 'diwaniya-quiz', top10: 'top10', waraq: 'diwaniyat-alwaraq', darb: 'darb-al-huruf', roulette: 'russian-roulette' };
 const COUNTS = {};
 const countHtml = g => {
   const c = COUNTS[g.id] || {};
@@ -306,6 +306,12 @@ const GAMES = [
     tagline: 'خمّن العشرة قبل ما تخلص محاولاتك',
     about: 'سؤال توب 10 عشوائي كل جولة وما يتكرر: ألعاب، رياضة، أفلام، سيارات، أكل، تقنية، وجغرافيا. جاوب بالعربي أو الإنجليزي.',
     play: 'top10/' },
+  { id: 'laqatha', how: ["واحد يسوي روم ويرسل الكود لربعه، والباقين يدخلون بالكود. لين 8 لاعبين، والكل ضد بعض.", "المضيف يختار عدد الجولات ووقت السؤال والأقسام: عام، البيت، الأكل، ألعاب الفيديو، أفلام، رياضة، سفر، دراسة ودوام، سيارات، وجوالات.", "ينزل سؤال مثل «شنو تلقى بغرفة النوم؟» وتحته أجوبة مخفية. اكتب أجوبة الناس بسرعة، والكلمات القريبة تنحسب.", "أول واحد يلقط الجواب ياخذ نقاطه وينقلب باسمه عند الكل. 3 أغلاط وتطلع من الجولة.", "الجولة الأخيرة نقاطها دبل، واللي يجمع نقاط أكثر بالآخر يفوز."],
+    name: 'لقطها!', accent: '#ffc83d',
+    tags: ['أسئلة', 'أونلاين مع ربعك', '247 سؤال'],
+    tagline: 'سألنا الناس.. وانت لقط الجواب قبل ربعك',
+    about: 'لعبة «شنو قال الناس» أونلاين: سوّ روم وارسل الكود، وأول واحد يلقط الجواب ياخذ نقاطه. 10 أقسام و247 سؤال بالكويتي، والكلمات القريبة تنحسب.',
+    play: 'laqatha/' },
   { id: 'waraq', how: ["اختار لعبتك: الكوت أو البلوت أو الهند أو الكذّاب، وبعدين «العب مع البوتات» أو «العب مع ربعك».", "الكوت: بو أربعة أو بو ستة، فريقين. كل واحد يطلب كم لمّة بياخذ، وأعلى طلب يختار الحكم.", "البلوت السعودي بكل قوانينه: صن وحكم وأشكل، المشاريع، والدبل لين القهوة.", "الهند: فردي من 2 إلى 6 أو شراكة 2 ضد 2. كل دور تسحب وتنزّل سلاسل وثلاثيات وترمي ورقة. أول نزول سعودي (أكثر من اللي قبله) أو 51 للكل، والأقل نقاط بعد 3 أو 5 أو 7 جولات يفوز.", "الكذّاب: كل لاعب عنده مسدس فيه طلقة وحدة. تنزّل من 1 إلى 3 أوراق مقلوبة وتقول إنها ورقة الطاولة، واللي بعدك يكمّل أو يصيح «كذّاب!». اللي ينكشف غلطه يسحب الزناد، وآخر واحد عايش يفوز.", "مداقش: كل واحد يبدأ بـ100,000. دش بفلوسك على يدك، وصاحب أعلى دشّة يفاوض الباقين ينسحبون، والأقوى بالكشف ياخذ النص. اللي يخلص فلوسه يطلب سلف، وأول واحد يوصل الهدف (من مليون إلى 5 ملايين) يفوز. زر «ترتيب القوة» يوريك ترتيب الأيادي بصور الورق.", "تقدر تغش وتلعب ورقة غلط، بس انتبه: أي أحد يقدر يكشفك بزر «كشف». ولو كشفت غلط تنحسب عليك.", "العب مع ربعك: افتح غرفة وارسل لهم الكود، والمقاعد الفاضية يقعد فيها بوت. فيها شات، وتقدر تغيّر اسمك متى ما بغيت. والفريق اللي يوصل الهدف أول يفوز."],
     name: 'ديوانية الورق', accent: '#34c27a',
     tags: ['ورق', 'مع ربعك أو بوتات', 'كوت وبلوت وهند وكذّاب'],
@@ -333,12 +339,13 @@ const GAMES = [
     name: 'مسدس الروليت', accent: '#8fb8ff',
     tags: ['جمعات', 'حظ', 'جهاز واحد'],
     tagline: 'لفّوا المسدس وكل واحد ونصيبه',
-    about: 'حددوا عدد اللاعبين، وكل واحد بدوره يضغط الزناد ويشوف نصيبه. جولة سريعة على جهاز واحد.' },
+    about: 'حددوا عدد اللاعبين، وكل واحد بدوره يضغط الزناد ويشوف نصيبه. جولة سريعة على جهاز واحد.',
+    play: 'roulette/' },
 ];
 
 const menu = document.getElementById('menu'), info = document.getElementById('info');
 const pic = document.getElementById('pic');
-const PICS = 7; // bump when the pictures change, so browsers stop showing the old ones
+const PICS = 8; // bump when the pictures change, so browsers stop showing the old ones
 let cur = -1;
 
 menu.innerHTML = GAMES.map((g, i) =>

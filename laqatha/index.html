@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لقطها!</title>
+<link rel="stylesheet" href="css/fonts.css?v=1.0.1">
+<link rel="stylesheet" href="css/style.css?v=1.0.1">
+</head>
+<body>
+<div class="stage"><div class="beam a"></div><div class="beam b"></div><div class="dots"></div></div>
+
+<!-- HOME -->
+<section class="screen on" id="home">
+  <div class="home">
+    <div class="logo">لقطها<span class="bang">!</span></div>
+    <p class="tag">سألنا الناس.. وانت لقط الجواب قبل ربعك</p>
+    <div class="card join">
+      <div class="field"><span>اسمك</span><input id="name" maxlength="16" aria-label="اسمك" autocomplete="off"></div>
+      <button class="btn sun" id="create">🎤 سوّ روم</button>
+      <div class="row2">
+        <div class="field"><input class="code-in" id="code" placeholder="الكود" maxlength="7" aria-label="كود الروم" autocomplete="off"></div>
+        <button class="btn ghost" id="join">ادخل الروم</button>
+      </div>
+      <button class="btn ghost" id="resume" hidden>↩ ارجع لرومك</button>
+      <div class="err" id="homeErr" role="alert"></div>
+    </div>
+    <div class="how">
+      <div><b>١</b>ينزل سؤال مثل: «شنو تلقى بغرفة النوم؟»</div>
+      <div><b>٢</b>اكتب أجوبة الناس بسرعة، والكلمات القريبة تنحسب</div>
+      <div><b>٣</b>أول واحد يلقط الجواب ياخذ نقاطه، و٣ أغلاط تطلّعك من الجولة</div>
+    </div>
+  </div>
+</section>
+
+<!-- LOBBY -->
+<section class="screen" id="lobby">
+  <div class="top">
+    <div class="logo sm">لقطها<span class="bang">!</span></div>
+    <div class="code-box"><span style="color:var(--muted);font-weight:700">كود الروم</span><div class="code" id="roomCode">-----</div><button class="btn ghost" id="copy" style="padding:10px 16px;font-size:16px">نسخ</button></div>
+  </div>
+  <div class="lobby">
+    <div>
+      <h3 id="pCount">اللاعبين</h3>
+      <div class="seats" id="seats"></div>
+      <p class="notice">ارسل الكود لربعك، يدشون من «ادخل الروم»</p>
+      <p style="text-align:center"><button class="leave" id="leaveLobby">اطلع من الروم</button></p>
+    </div>
+    <div class="card">
+      <h3>إعدادات الروم</h3>
+      <div class="opt"><label>عدد الجولات</label><div class="chips" data-one="rounds"></div></div>
+      <div class="opt"><label>وقت كل سؤال</label><div class="chips" data-one="time"></div></div>
+      <div class="opt"><label>الأقسام</label><div class="chips" id="cats"></div></div>
+      <div class="opt"><label>الجولة الأخيرة</label><div class="chips" data-one="double"></div></div>
+      <button class="btn sun" style="width:100%;margin-top:6px" id="start">يلا نبدأ</button>
+      <p class="hint" id="startHint">المضيف بس يقدر يغيّر ويبدأ</p>
+      <div class="err" id="lobbyErr" role="alert"></div>
+    </div>
+  </div>
+</section>
+
+<!-- GAME -->
+<section class="screen" id="game">
+  <div class="game">
+    <div>
+      <div class="hud">
+        <div class="round">الجولة <b id="rNow">1</b> من <span id="rAll">5</span><span class="dbl" id="dbl" hidden>نقاط دبل</span></div>
+        <div class="logo sm">لقطها<span class="bang">!</span></div>
+        <div class="timer" id="timer"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" stroke="#2c2163"/><circle id="ring" cx="32" cy="32" r="28" stroke="#ffc83d" stroke-linecap="round" stroke-dasharray="176" stroke-dashoffset="0"/></svg><span id="sec">30</span></div>
+      </div>
+      <div class="card q"><small id="qCat">سألنا 100 شخص</small><h2 id="qText"></h2></div>
+      <div class="board" id="board"></div>
+      <form class="answer" id="answer" autocomplete="off">
+        <div class="field"><input id="guess" placeholder="اكتب جوابك واضغط Enter…" aria-label="جوابك" maxlength="40"></div>
+        <button class="btn sun" id="send">لقطها!</button>
+        <div class="strikes" aria-label="أغلاطك" id="strikes"><div class="x">✕</div><div class="x">✕</div><div class="x">✕</div></div>
+      </form>
+      <div class="wrongs" id="wrongs"></div>
+      <p class="hint" id="gameHint"></p>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>النقاط</h3>
+        <div id="scores"></div>
+        <div class="feed" id="feed" aria-live="polite"></div>
+      </div>
+      <p style="text-align:center"><button class="leave" id="leaveGame">اطلع من الروم</button></p>
+    </aside>
+  </div>
+</section>
+
+<!-- RESULTS -->
+<section class="screen" id="results">
+  <div style="text-align:center">
+    <div class="logo sm">لقطها<span class="bang">!</span></div>
+    <h2 style="font-family:var(--display);font-weight:400;font-size:44px;margin-top:10px">انتهت اللعبة!</h2>
+  </div>
+  <div class="podium" id="podium"></div>
+  <div class="rest" id="rest"></div>
+  <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+    <button class="btn sun" id="again">العب مرة ثانية</button>
+    <button class="btn ghost" id="settings">غيّر الإعدادات</button>
+    <button class="btn ghost" id="leaveEnd">اطلع</button>
+  </div>
+  <p class="notice" id="waitHost" hidden>ينتظر المضيف يبدأ لعبة ثانية…</p>
+</section>
+
+<div class="toast" id="toast" role="status"></div>
+<div class="banner" id="banner"><div></div></div>
+
+<script src="js/vendor/mqtt.min.js?v=1.0.1"></script>
+<script src="js/core/rng.js?v=1.0.1"></script>
+<script src="js/core/engine-api.js?v=1.0.1"></script>
+<script src="js/net/crypto.js?v=1.0.1"></script>
+<script src="js/net/room.js?v=1.0.1"></script>
+<script src="js/bank.js?v=1.0.1"></script>
+<script src="js/match.js?v=1.0.1"></script>
+<script src="js/game.js?v=1.0.1"></script>
+<script src="js/sfx.js?v=1.0.1"></script>
+<script src="js/app.js?v=1.0.1"></script>
+</body>
+</html>
