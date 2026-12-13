@@ -436,5 +436,6 @@ const r = valid(params.get('r')), j = valid(params.get('j')), k = params.get('k'
 if (r || j) BI = brokerIndex(params.get('b'));
 if (j && k && /^[a-z0-9]{16}$/.test(k)) judgePhone(j, k); else if (r) player(r); else screen();
 </script>
+<script src="../assets/fullscreen.js"></script>
 </body>
 </html>

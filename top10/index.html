@@ -394,5 +394,6 @@ if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
   const a=Math.min(1,p.y/H)*.8;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fillStyle=p.g?`rgba(255,200,87,${a})`:`rgba(255,60,70,${a})`;x.shadowBlur=8;x.shadowColor=x.fillStyle;x.fill()}
   requestAnimationFrame(tick)})()})();
 </script>
+<script src="../assets/fullscreen.js"></script>
 </body>
 </html>
