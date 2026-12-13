@@ -139,7 +139,7 @@
   // The clip muted, every voice started at its own offset. A stall stops the voices; playing again puts them back in step.
   function watch(scene, tracks, h) {
     var ac = audio(), out = ac.createGain(), live = [];
-    out.gain.value = 1.4; out.connect(ac.destination);
+    out.gain.value = 1.4; out.connect(ac.destination); if (h.tap) out.connect(h.tap);
     function hush() { live.forEach(function (s) { try { s.stop(); } catch (e) { } }); live = []; }
     function from(v) {
       hush();
@@ -152,11 +152,45 @@
         live.push(s);
       });
     }
-    var c = clip(scene, { muted: true, onPlaying: from, onStall: hush, onTime: h.onTime, onError: h.onError,
+    var c = clip(scene, { muted: true, onStart: h.onStart, onPlaying: from, onStall: hush, onTime: h.onTime, onError: h.onError,
       onEnd: function () { hush(); out.disconnect(); if (h.onEnd) h.onEnd(); } });
     return { stop: function () { c.stop(); } };
   }
 
-  DB.dub = { load: load, clip: clip, record: record, voices: voices, watch: watch, getMic: getMic,
+  // Saves the scene with the voices as a video file. The clip streams from YouTube and is never downloaded, so the browser
+  // records what this tab shows (it asks the player to share «this tab»), cut to the video box when the browser can
+  // (Region Capture: Chrome/Edge), with the voices taken straight from the mixer. -> { stop(), done: Promise<{ blob, ext }> }
+  function save(scene, tracks, el, h) {
+    var md = navigator.mediaDevices, fin, fail, rec = null, w = null, s = null, stopped = false;
+    var done = new Promise(function (a, b) { fin = a; fail = b; });
+    if (!md || !md.getDisplayMedia || !root.MediaRecorder) { fail(new Error('no-save')); return { stop: function () { }, done: done }; }
+    md.getDisplayMedia({ video: { displaySurface: 'browser', frameRate: 30 }, audio: false, preferCurrentTab: true,
+      selfBrowserSurface: 'include', surfaceSwitching: 'exclude' }).then(function (st) {
+      s = st;
+      var v = s.getVideoTracks()[0];
+      return root.CropTarget && v.cropTo ? root.CropTarget.fromElement(el).then(function (ct) { return v.cropTo(ct); }).catch(function () { }) : null;
+    }, function () { throw new Error('save-denied'); }).then(function () {
+      if (stopped) { s.getTracks().forEach(function (t) { t.stop(); }); throw new Error('cancelled'); }
+      var ac = audio(), dest = ac.createMediaStreamDestination(), chunks = [];
+      var types = ['video/mp4;codecs=avc3,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'], type = '';
+      for (var i = 0; i < types.length; i++) if (root.MediaRecorder.isTypeSupported(types[i])) { type = types[i]; break; }
+      rec = new root.MediaRecorder(new MediaStream([s.getVideoTracks()[0], dest.stream.getAudioTracks()[0]]),
+        type ? { mimeType: type, videoBitsPerSecond: 4000000 } : {});
+      rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = function () {
+        s.getTracks().forEach(function (t) { t.stop(); });
+        var mt = rec.mimeType || type || 'video/webm';
+        if (!chunks.length) return fail(new Error('cancelled'));
+        fin({ blob: new Blob(chunks, { type: mt }), ext: mt.indexOf('mp4') >= 0 ? 'mp4' : 'webm' });
+      };
+      s.getVideoTracks()[0].onended = function () { if (w) w.stop(); }; // player pressed the browser's «stop sharing»
+      w = watch(scene, tracks, { tap: dest, onTime: h.onTime, onError: h.onError,
+        onStart: function () { if (rec.state === 'inactive') rec.start(1000); },
+        onEnd: function () { setTimeout(function () { if (rec.state !== 'inactive') rec.stop(); else rec.onstop(); }, 400); } });
+    }).catch(fail);
+    return { done: done, stop: function () { stopped = true; if (w) w.stop(); } };
+  }
+
+  DB.dub = { load: load, clip: clip, record: record, voices: voices, watch: watch, save: save, getMic: getMic,
     stopAll: function () { if (current) current.stop(); } };
 })(typeof window !== 'undefined' ? window : globalThis);

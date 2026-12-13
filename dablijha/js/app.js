@@ -9,7 +9,8 @@
     'no-server': 'السيرفرات مشغولة، جرّب بعد شوي', closed: 'المضيف سكّر الروم', 'host-gone': 'المضيف طلع من الروم',
     'no-mic': 'المتصفح ما يدعم التسجيل', 'mic-denied': 'لازم تسمح للمايك عشان تسجّل', 'no-yt': 'ما قدرنا نشغّل يوتيوب، تأكد من النت',
     'too-big': 'التسجيل كبير، جرّب مرة ثانية', 'error:100': 'هالمقطع انحذف من يوتيوب، اختار مشهد ثاني',
-    'error:101': 'يوتيوب مانع هالمقطع عندك (وضع التقييد بالشبكة)، اختار مشهد ثاني' };
+    'error:101': 'يوتيوب مانع هالمقطع عندك (وضع التقييد بالشبكة)، اختار مشهد ثاني',
+    'no-save': 'المتصفح ما يدعم حفظ الفيديو، جرّب كروم أو إيدج', 'save-denied': 'لازم تختار «هذا التبويب» عشان ينحفظ الفيديو' };
   ERR['error:150'] = ERR['error:151'] = ERR['error:101'];
 
   var room = null, lobby = null, st = null, gid = -1;
@@ -252,13 +253,15 @@
       var w = wanted(s), h = have(s);
       you.appendChild(el('div', 'role sm', h.length < w.length ? 'يحمّل الأصوات ' + h.length + ' من ' + w.length + '…' : 'الأصوات جاهزة 🎬'));
       if (ui === 'watching') btn('⏹ وقف', 'ghost', function () { stopMedia(); ui = 'idle'; drawStudio(); });
+      else if (ui === 'saving') { btn('⏹ وقف الحفظ', 'coral', function () { if (media) media.stop(); }); }
+      else if (h.length && h.length === w.length) btn('💾 احفظ الفيديو بأصواتنا', 'ghost', saveVideo);
       if (host) {
         if (ui !== 'watching') btn(s.plays ? '🔁 عيده للكل' : '▶ شغّل للكل', 'sun', function () { room.sendMove({ t: 'play', r: s.round }); }, h.length < w.length && !s.plays && Date.now() - watchT < 15000);
         btn('🎬 مشهد ثاني', 'ghost', function () { room.sendMove({ t: 'pick', r: s.round }); });
         if (h.length < w.length) hint = 'إذا علّق تحميل صوت، تقدر تشغّل بدونه بعد شوي';
       } else hint = s.plays ? '' : 'المضيف يشغّله للكل';
     }
-    $('#studioHint').textContent = hint;
+    $('#studioHint').textContent = ui === 'saving' ? 'يسجّل المشهد بأصواتكم… خلك على هالصفحة' : hint;
 
     function preview() {
       if (ui === 'preview') return;
@@ -307,6 +310,23 @@
       room.sendMove({ t: 'done', r: s.round, o: t.off });
       ui = 'idle'; LQ.sfx('create');
     }, function (e) { ui = 'review'; drawStudio(); oops(e); });
+  }
+  // Records this tab (cut to the video box) while the scene plays with everyone's voices, then downloads the file.
+  function saveVideo() {
+    var s = st, seats = have(s); stopMedia(); ui = 'saving'; drawStudio();
+    toast('اختار «هذا التبويب» وبعدين «مشاركة»');
+    dub.voices(seats.map(function (i) { return voices[blobName(i)]; })).then(function (b) {
+      if (ui !== 'saving') return;
+      var r = dub.save(s.scene, seats.map(function (i, k) { return { buf: b[k], off: s.offs[i] || 0 }; }), $('.screenbox'), { onTime: progress, onError: oops });
+      media = { stop: function () { r.stop(); } };
+      $('#rec').hidden = false; $('#lvl').style.width = '0';
+      r.done.then(function (f) {
+        var a = el('a'); a.href = URL.createObjectURL(f.blob);
+        a.download = 'دبلجها - ' + s.scene.title + '.' + f.ext; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+        toast('انحفظ الفيديو ✓'); LQ.sfx('win');
+      }, oops).then(function () { media = null; $('#rec').hidden = true; if (ui === 'saving') { ui = 'idle'; drawStudio(); } });
+    });
   }
   function playAll() {
     var s = st; stopMedia(); ui = 'watching'; drawStudio();

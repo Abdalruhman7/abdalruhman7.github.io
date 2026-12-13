@@ -24,7 +24,19 @@
     { id: 'aladdin-genie', yt: 'Gy4aBuDp01Y', a: 0, b: 55, title: 'مقدرش أديك حريتك', film: 'Aladdin', year: 1992, credit: D, roles: ['علاء الدين', 'الجني'] },
     { id: 'rat-confess', yt: 'bjeWSSyEdNo', a: 0, b: 90, title: 'الاعتراف', film: 'Ratatouille', year: 2007, credit: DP, roles: ['لينجويني', 'كوليت'] },
     { id: 'cars-doc', yt: 'DEf_LEtr_18', a: 0, b: 90, title: 'مهارات دوك', film: 'Cars', year: 2006, credit: DP, roles: ['برق بنزين', 'دوك'] },
-    { id: 'bugs-hopper', yt: 'LjMuKVh6nhw', a: 0, b: 90, title: 'النمل مش خدامين', film: "A Bug's Life", year: 1998, credit: DP, roles: ['هوبر', 'فليك'] }
+    { id: 'bugs-hopper', yt: 'LjMuKVh6nhw', a: 0, b: 90, title: 'النمل مش خدامين', film: "A Bug's Life", year: 1998, credit: DP, roles: ['هوبر', 'فليك'] },
+    { id: 'kuzco-yzma', yt: 'z_JQn0Jv6CQ', a: 0, b: 53, title: 'كرونك الغبي', film: "The Emperor's New Groove", year: 2000, credit: D, roles: ['إيزما', 'كرونك'] },
+    { id: 'kuzco-pacha', yt: 'KyRiADhBOGo', a: 0, b: 90, title: 'حاكم ومحكوم', film: "The Emperor's New Groove", year: 2000, credit: D, roles: ['كازكو', 'باتشا'] },
+    { id: 'lion-timon', yt: 'PrjM8FMgkLo', a: 0, b: 90, title: 'تيمون وبومبا', film: 'The Lion King', year: 1994, credit: D, roles: ['تيمون', 'بومبا', 'سمبا'] },
+    { id: 'tarzan-jane', yt: 'hthRCYPpv3w', a: 0, b: 90, title: 'طرزان يقابل جين', film: 'Tarzan', year: 1999, credit: D, roles: ['جين', 'طرزان'] },
+    { id: 'lilo-nani', yt: 'ywM8-yRDCTI', a: 0, b: 90, title: 'مطاردة ناني وليلو', film: 'Lilo & Stitch', year: 2002, credit: D, roles: ['ناني', 'ليلو'] },
+    { id: 'inc-train', yt: 'M3mprPrq15g', a: 0, b: 90, title: 'البطل يوقف القطر', film: 'The Incredibles', year: 2004, credit: DP, roles: ['مستر إنكريدبل', 'بادي'] },
+    { id: 'nemo-pelican', yt: 'GsPU0dljiPc', a: 0, b: 90, title: 'البجعة وضوري', film: 'Finding Nemo', year: 2003, credit: DP, roles: ['مرهف', 'ضوري', 'البجعة'] },
+    { id: 'nemo-angler', yt: 'NkDEeSalNJc', a: 0, b: 90, title: 'النور في الضلمة', film: 'Finding Nemo', year: 2003, credit: DP, roles: ['ضوري', 'مرهف'] },
+    { id: 'mu-best', yt: 'ShJEPcuTq_8', a: 0, b: 90, title: 'مارد وشلبي في الجامعة', film: 'Monsters University', year: 2013, credit: DP, roles: ['مارد', 'شلبي'] },
+    { id: 'bolt-pigeons', yt: 'xlMqt7Fom_8', a: 0, b: 38, title: 'الحمام الصعيدي', film: 'Bolt', year: 2008, credit: D, roles: ['الحمامة الأولى', 'الحمامة التانية', 'بولت'] },
+    { id: 'up-russell', yt: 'r-MguRnBG3w', a: 0, b: 62, title: 'مساء الورود اسمي رامز', film: 'Up', year: 2009, credit: DP, roles: ['رامز', 'كارل'] },
+    { id: 'cars-mater', yt: 'I1WCnCScovA', a: 0, b: 62, title: 'أعز صديق ليا', film: 'Cars', year: 2006, credit: DP, roles: ['ماطم', 'برق بنزين'] }
   ];
   var EN = [ // أفلام أجنبية بالإنجليزي
     { id: 'rush', yt: '0Rl9Cxc7uZA', a: 8, b: 82, title: 'تفهم كلامي؟', film: 'Rush Hour', year: 1998, credit: 'New Line Cinema', roles: ['كارتر', 'لي'] },
@@ -52,7 +64,19 @@
     { id: 'talla-shake', yt: 'YXmD6qdDCDE', a: 5, b: 95, title: 'شيك آند بيك', film: 'Talladega Nights', year: 2006, credit: 'Columbia Pictures', roles: ['ريكي', 'كال'] },
     { id: 'mask-doc', yt: '65zxlKP7dow', a: 5, b: 95, title: 'القناع الشرير', film: 'The Mask', year: 1994, credit: 'New Line Cinema', roles: ['ستانلي', 'الدكتور نيومان'] },
     { id: 'ap-scott', yt: 'ZywVV0T5DcA', a: 5, b: 95, title: 'دكتور إيفل يقابل ولده', film: 'Austin Powers', year: 1997, credit: 'New Line Cinema', roles: ['دكتور إيفل', 'سكوت', 'رقم ٢'] },
-    { id: 'jumanji', yt: 'C0NVo07t9UI', a: 5, b: 95, title: 'اختار شخصيتك', film: 'Jumanji: Welcome to the Jungle', year: 2017, credit: 'Columbia Pictures', roles: ['سبنسر', 'فريدج', 'بيثاني', 'مارثا'] }
+    { id: 'jumanji', yt: 'C0NVo07t9UI', a: 5, b: 95, title: 'اختار شخصيتك', film: 'Jumanji: Welcome to the Jungle', year: 2017, credit: 'Columbia Pictures', roles: ['سبنسر', 'فريدج', 'بيثاني', 'مارثا'] },
+    { id: 'ha-pizza', yt: 'S7OWoc-j8qQ', a: 3, b: 93, title: 'كيفن وعامل البيتزا', film: 'Home Alone', year: 1990, credit: '20th Century Fox', roles: ['كيفن', 'عامل البيتزا', 'جوني (الفيلم)'] },
+    { id: 'ha-marv', yt: 'tpfOhYRYv80', a: 3, b: 93, title: 'كيفن يخوّف مارف', film: 'Home Alone', year: 1990, credit: '20th Century Fox', roles: ['كيفن', 'مارف', 'هاري'] },
+    { id: 'ha2-hotel', yt: 'h_bUcNjmuSk', a: 3, b: 93, title: 'كيفن في الفندق', film: 'Home Alone 2: Lost in New York', year: 1992, credit: '20th Century Fox', roles: ['كيفن', 'موظف الفندق', 'سيدريك'] },
+    { id: 'liar-court', yt: 'geiS49_p84Q', a: 3, b: 93, title: 'ما أقدر أكذب!', film: 'Liar Liar', year: 1997, credit: 'Universal Pictures', roles: ['فليتشر', 'القاضي', 'سامانثا'] },
+    { id: 'nacho-meet', yt: 'tkRvLFdrbTU', a: 3, b: 93, title: 'ناتشو يقابل إسكيليتو', film: 'Nacho Libre', year: 2006, credit: 'Paramount Pictures', roles: ['ناتشو', 'إسكيليتو'] },
+    { id: 'nacho-listen', yt: 'aoXg7SSmGyk', a: 3, b: 93, title: 'اسمع كلام إغناسيو', film: 'Nacho Libre', year: 2006, credit: 'Paramount Pictures', roles: ['ناتشو', 'إسكيليتو'] },
+    { id: 'evil-sharks', yt: '2NdymhVOFF8', a: 3, b: 60, title: 'قروش بالليزر', film: 'Austin Powers', year: 1997, credit: 'New Line Cinema', roles: ['دكتور إيفل', 'رقم 2'] },
+    { id: 'hang-doctor', yt: 'y_5YoG-iXjQ', a: 3, b: 93, title: 'وين الدكتور؟', film: 'The Hangover', year: 2009, credit: 'Warner Bros.', roles: ['فيل', 'ستو', 'آلن', 'الدكتور'] },
+    { id: 'step-awake', yt: 'IF-3dxM0df8', a: 3, b: 93, title: 'انت صاحي؟', film: 'Step Brothers', year: 2008, credit: 'Columbia Pictures', roles: ['برينان', 'ديل'] },
+    { id: 'rock-schedule', yt: '_xiz8CnP1-0', a: 3, b: 93, title: 'الجدول الجديد', film: 'School of Rock', year: 2003, credit: 'Paramount Pictures', roles: ['ديوي', 'سمر', 'طالب'] },
+    { id: 'doubt-flash', yt: 'tGxxl7LOe_4', a: 3, b: 93, title: 'هبّة حرارة', film: 'Mrs. Doubtfire', year: 1993, credit: '20th Century Fox', roles: ['مسز داوتفاير', 'ستو', 'ميراندا'] },
+    { id: 'spidey-flash', yt: 'jM7Eou4bV-Q', a: 3, b: 93, title: 'بيتر ضد فلاش', film: 'Spider-Man', year: 2002, credit: 'Columbia Pictures', roles: ['بيتر', 'فلاش', 'ماري جين'] }
   ];
   AR.forEach(function (s) { s.lang = 'ar'; });
   EN.forEach(function (s) { s.lang = 'en'; });
