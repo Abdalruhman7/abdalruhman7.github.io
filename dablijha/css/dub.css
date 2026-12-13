@@ -20,6 +20,11 @@
 .scene{text-align:start;background:var(--ink2);border:2px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;gap:2px;
   padding-bottom:12px;transition:transform .15s ease,border-color .15s}
 .scene:hover,.scene:focus-visible{transform:translateY(-3px);border-color:var(--sun);outline:0}
+.scene{position:relative}
+.scene .players{position:absolute;top:10px;inset-inline-start:10px;background:rgba(18,10,20,.85);color:var(--sun);font-weight:900;font-size:14px;padding:4px 10px;border-radius:999px;border:1px solid var(--line)}
+.scenes .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.scenes .chips button{background:var(--ink2);color:var(--cream);border:2px solid var(--line);border-radius:999px;padding:6px 16px;font:inherit;font-weight:800;cursor:pointer}
+.scenes .chips button.on{background:var(--sun);color:#1a0d10;border-color:var(--sun)}
 .scene img{width:100%;aspect-ratio:16/9;object-fit:cover;background:#000;margin-bottom:8px}
 .scene b{font-size:20px;font-weight:900;padding:0 14px}
 .scene .film{color:var(--sun);font-size:14px;font-weight:700;padding:0 14px;direction:ltr;text-align:right}
@@ -74,3 +79,19 @@
 @keyframes float{to{transform:translateY(-320px) scale(1.3);opacity:0}}
 
 @media (max-width:900px){.studio{grid-template-columns:1fr}.stage::before,.stage::after{display:none}}
+
+/* the host's door: people waiting to join */
+.knock{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:8px;width:min(92vw,460px)}
+.knock .k{display:flex;align-items:center;gap:10px;background:var(--ink2);border:2px solid var(--sun);border-radius:18px;padding:10px 12px;box-shadow:0 14px 40px rgba(0,0,0,.55)}
+.knock .k b{color:var(--sun);font-size:18px}
+.knock .k span{flex:1;color:var(--cream);font-size:15px}
+.knock .k .btn{padding:8px 14px;font-size:15px;min-height:0}
+.adnote{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:rgba(18,10,20,.88);color:var(--sun);font-weight:800;font-size:14px;
+  padding:6px 14px;border-radius:999px;pointer-events:none;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+/* the scene's script under the video: scrolls by itself, the line said now lit up in the middle */
+.script{position:relative;margin-top:12px;height:136px;overflow:hidden;background:var(--ink2);border:2px solid var(--line);border-radius:18px;
+  padding:0 16px;text-align:center;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.script .track{position:relative;transition:transform .35s ease}
+.script p{margin:0 0 6px;line-height:1.45;color:var(--muted);font-size:16px;transition:color .2s,font-size .2s}
+.script p.past{opacity:.55}
+.script p.cur{color:var(--sun);font-size:21px;font-weight:900}

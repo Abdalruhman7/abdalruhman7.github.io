@@ -3,7 +3,7 @@
 // every cast player records their character over the muted clip on their own device, and when all are in (or the host
 // stops waiting) everyone watches it together with the recorded voices.
 // Moves (seat 0 = the host): { t:'scene', s } host in pick/watch · { t:'done', r, o } cast player, o = when the recording
-// started, in seconds after the clip start · { t:'skip', r } host in record · { t:'play', r } and { t:'pick', r } host in watch
+// started, in seconds after the clip start · { t:'skip', r } host in record · { t:'play', r } host in watch · { t:'pick', r } host in record or watch
 // · { t:'end' } host: back to the lobby so room.start() seats players who joined later.
 (function (root) {
   var DW = root.DW, DB = root.DB;
@@ -40,7 +40,8 @@
     if (m.t === 'scene') return host && (s.phase === 'pick' || s.phase === 'watch') && !!scene(m.s);
     if (m.t === 'done') return now && s.phase === 'record' && s.cast[seat] >= 0 && !s.done[seat] && typeof m.o === 'number' && m.o >= 0 && m.o <= 5;
     if (m.t === 'skip') return host && now && s.phase === 'record';
-    if (m.t === 'play' || m.t === 'pick') return host && now && s.phase === 'watch';
+    if (m.t === 'play') return host && now && s.phase === 'watch';
+    if (m.t === 'pick') return host && now && (s.phase === 'record' || s.phase === 'watch'); // didn't like the scene: back to the list
     if (m.t === 'end') return host && s.phase !== 'over';
     return false;
   }

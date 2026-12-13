@@ -41,10 +41,18 @@
   var current = null;
   function clip(scene, h) {
     if (current) current.stop();
-    var me = { stopped: false }, started = false, poll = null;
+    // A YouTube ad can play before the clip. The clip counts as playing only once its own time moves, so voices and
+    // recordings never start on the ad; while nothing moves the video takes clicks, so the player can press «Skip».
+    var me = { stopped: false }, started = false, poll = null, real = false, playing = false, t1 = scene.a, since = Date.now(), ad = false;
+    function adMode(on) { if (ad !== on) { ad = on; if (DB.dub.onAd) DB.dub.onAd(on); } }
+    function fire() {
+      var v = Math.max(0, Y.getCurrentTime() - scene.a);
+      if (!started) { started = true; if (h.onStart) h.onStart(v); }
+      if (h.onPlaying) h.onPlaying(v);
+    }
     function end() {
       if (me.stopped) return;
-      me.stopped = true; clearInterval(poll); onState = null; current = null;
+      me.stopped = true; clearInterval(poll); onState = null; current = null; adMode(false);
       try { Y.pauseVideo(); } catch (e) { }
       if (h.onEnd) h.onEnd();
     }
@@ -57,14 +65,20 @@
         if (st === 1) { // playing
           if (h.muted) Y.mute(); else { Y.unMute(); Y.setVolume(100); }
           try { Y.setOption('captions', 'track', { languageCode: scene.lang === 'ar' ? 'ar' : 'en' }); } catch (e) { }
-          if (!started) { started = true; if (h.onStart) h.onStart(Math.max(0, Y.getCurrentTime() - scene.a)); }
-          if (h.onPlaying) h.onPlaying(Math.max(0, Y.getCurrentTime() - scene.a));
-        } else if ((st === 3 || st === 2) && started && h.onStall) h.onStall(); // buffering / paused
+          playing = true;
+          if (real) fire(); else t1 = Y.getCurrentTime();
+        } else if (st === 3 || st === 2) { playing = false; if (started && h.onStall) h.onStall(); } // buffering / paused
         else if (st === 0) end(); // ended (endSeconds reached)
       };
       if (h.muted) Y.mute();
       Y.loadVideoById({ videoId: scene.yt, startSeconds: scene.a, endSeconds: scene.b });
+      since = Date.now();
       poll = setInterval(function () {
+        if (!real) {
+          if (playing && Y.getCurrentTime() > t1 + 0.15) { real = true; adMode(false); fire(); }
+          else if (Date.now() - since > 2500) adMode(true);
+          return;
+        }
         var t = Y.getCurrentTime() - scene.a;
         if (started && h.onTime) h.onTime(Math.max(0, t), (scene.b - scene.a));
         if (started && t >= scene.b - scene.a - 0.05) end();

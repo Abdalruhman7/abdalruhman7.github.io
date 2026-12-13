@@ -5,7 +5,7 @@
   var DB = window.DB, game = DB.game, dub = DB.dub, net = DW.net, LQ = window.LQ;
   var COLORS = ['#ffc83d', '#5ec8ff', '#ff5a5f', '#3ddc97', '#c792ff', '#ff9f43', '#9ee86b', '#f78fb3'];
   var ERR = { 'bad-code': 'الكود غلط', 'no-crypto': 'المتصفح ما يدعم اللعب أونلاين', 'no-broker': 'ما قدرنا نوصل للسيرفر، جرّب بعد شوي',
-    'no-room': 'ما في روم بهالكود', 'no-answer': 'المضيف مو موجود الحين', full: 'الروم مليان', kicked: 'انطردت من هالروم',
+    'no-room': 'ما في روم بهالكود', 'no-answer': 'المضيف مو موجود الحين', full: 'الروم مليان', refused: 'المضيف ما قبلك بالروم', kicked: 'انطردت من هالروم',
     'no-server': 'السيرفرات مشغولة، جرّب بعد شوي', closed: 'المضيف سكّر الروم', 'host-gone': 'المضيف طلع من الروم',
     'no-mic': 'المتصفح ما يدعم التسجيل', 'mic-denied': 'لازم تسمح للمايك عشان تسجّل', 'no-yt': 'ما قدرنا نشغّل يوتيوب، تأكد من النت',
     'too-big': 'التسجيل كبير، جرّب مرة ثانية', 'error:100': 'هالمقطع انحذف من يوتيوب، اختار مشهد ثاني',
@@ -56,7 +56,7 @@
     var code = net.normalizeCode($('#code').value);
     if (!code) { $('#homeErr').textContent = 'الكود ٥ حروف، مثل K7QXA'; return; }
     var btn = $('#join'); busy(btn, true, 'يدخل…'); $('#homeErr').textContent = '';
-    net.joinRoom(code, { name: myName() }).then(attach, homeErr).then(function () { busy(btn, false); });
+    net.joinRoom(code, { name: myName(), onWait: function () { btn.textContent = 'ننتظر المضيف يقبلك…'; } }).then(attach, homeErr).then(function () { busy(btn, false); });
   }
   $('#join').onclick = join;
   $('#code').addEventListener('keydown', function (e) { if (e.key === 'Enter') join(); });
@@ -69,17 +69,37 @@
   var fromLink = /[?&]room=([A-Za-z0-9]{5})/.exec(location.search); // a shared invite link fills the code
   if (fromLink) $('#code').value = fromLink[1].toUpperCase();
 
+  // a YouTube ad before the clip: let clicks reach the player so «Skip» works (dub.js calls this)
+  dub.onAd = function (on) { $('.shield').hidden = on; $('#adnote').hidden = !on; };
+  // the host lets people in: everyone who types the code waits here until the host answers
+  var knockT = null;
+  function drawKnocks(list) {
+    var box = $('#knock'), seen = '';
+    list = room && room.isHost ? list : [];
+    box.textContent = ''; box.hidden = !list.length;
+    list.forEach(function (k) {
+      var row = box.appendChild(el('div', 'k'));
+      row.appendChild(el('b', null, k.name)); row.appendChild(el('span', null, 'يبي يدخل الروم'));
+      var yes = row.appendChild(el('button', 'btn sun', 'اقبل')), no = row.appendChild(el('button', 'btn ghost', 'ارفض'));
+      yes.onclick = function () { room.admit(k.dev); row.remove(); };
+      no.onclick = function () { room.refuse(k.dev); row.remove(); };
+      seen += k.dev;
+    });
+    if (seen && seen !== drawKnocks.last) LQ.sfx('join');
+    drawKnocks.last = seen;
+  }
   function attach(r) {
     room = r; lobby = null; st = null; gid = -1; roundKey = '';
     $('#resume').hidden = true;
     r.on('lobby', onLobby); r.on('snapshot', onSnap); r.on('error', onErr); r.on('blob', onBlob); r.on('chat', onChat);
+    if (r.isHost) { r.on('knock', drawKnocks); clearInterval(knockT); knockT = setInterval(function () { if (room === r) drawKnocks(r.knocks()); }, 3000); }
     show('lobby'); LQ.sfx('create');
     if (r.lobby) onLobby(r.lobby);
     dub.load().catch(function () { }); // warm the player up while people join
   }
   function leave(msg) {
     stopMedia();
-    var r = room; room = null; lobby = null; st = null;
+    var r = room; room = null; lobby = null; st = null; clearInterval(knockT); drawKnocks([]);
     if (r) r.leave();
     show('home'); $('#homeErr').textContent = msg || '';
     $('#resume').hidden = !net.savedRoom();
@@ -137,16 +157,28 @@
   // ---------------------------------------------------------------- pick a scene
   function drawScenes() {
     var root = $('#scenes'); if (root.childElementCount) return;
+    // player-count chips: show only the scenes with that many speaking parts
+    var chips = root.appendChild(el('div', 'chips'));
+    ['الكل', 2, 3, 4].forEach(function (n, i) {
+      var b = chips.appendChild(el('button', i ? null : 'on', i ? '👥 ' + n + (n === 4 ? '+' : '') : n));
+      b.type = 'button';
+      b.onclick = function () {
+        chips.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+        root.querySelectorAll('.scene').forEach(function (c) { var k = +c.dataset.n; c.hidden = !!i && (n === 4 ? k < 4 : k !== n); });
+        root.querySelectorAll('.grid').forEach(function (g) { var any = !!g.querySelector('.scene:not([hidden])'); g.hidden = !any; g.previousElementSibling.hidden = !any; });
+      };
+    });
     DB.scenes.groups.forEach(function (g) {
     root.appendChild(el('h4', 'group', g.name));
     var box = root.appendChild(el('div', 'grid'));
     DB.scenes.list.filter(function (s) { return s.lang === g.lang; }).forEach(function (s) {
-      var c = el('button', 'scene');
+      var c = el('button', 'scene'); c.dataset.n = s.roles.length;
+      c.appendChild(el('span', 'players', '👥 ' + s.roles.length + ' لاعبين'));
       var img = el('img'); img.src = 'https://i.ytimg.com/vi/' + s.yt + '/mqdefault.jpg'; img.alt = ''; img.loading = 'lazy';
       c.appendChild(img);
       c.appendChild(el('b', null, s.title));
       c.appendChild(el('span', 'film', s.film + ' (' + s.year + ')'));
-      c.appendChild(el('span', 'meta', '🎭 ' + s.roles.join('، ') + ' · ' + (s.b - s.a) + ' ث'));
+      c.appendChild(el('span', 'meta', '🎭 ' + s.roles.join('، ') + ' · ' + Math.round(s.b - s.a) + ' ث'));
       c.onclick = function () { if (st) room.sendMove({ t: 'scene', s: { id: s.id } }); };
       box.appendChild(c);
     });
@@ -247,6 +279,7 @@
       if (host && ui !== 'rec' && ui !== 'count') {
         var left = castSeats(s).filter(function (i) { return !s.done[i]; }).length;
         if (left && (role < 0 || s.done[me])) btn('⏭ لا تنتظرهم، نتفرج', 'ghost', function () { room.sendMove({ t: 'skip', r: s.round }); });
+        btn('↩ غيّر المشهد', 'ghost', function () { room.sendMove({ t: 'pick', r: s.round }); });
       }
     } else { // watch
       $('#reacts').hidden = false;
@@ -261,6 +294,7 @@
         if (h.length < w.length) hint = 'إذا علّق تحميل صوت، تقدر تشغّل بدونه بعد شوي';
       } else hint = s.plays ? '' : 'المضيف يشغّله للكل';
     }
+    drawScript(ui === 'idle' || ui === 'review' ? 0 : scriptT);
     $('#studioHint').textContent = ui === 'saving' ? 'يسجّل المشهد بأصواتكم… خلك على هالصفحة' : hint;
 
     function preview() {
@@ -271,7 +305,28 @@
       });
     }
   }
-  function progress(t, len) { $('#bar').style.width = Math.min(100, t / len * 100) + '%'; }
+  function progress(t, len) { $('#bar').style.width = Math.min(100, t / len * 100) + '%'; drawScript(t); }
+  // the scene's script (js/lines.js) in a box under the video while listening and recording: it scrolls by itself and
+  // keeps the line being said now in the middle, lit up
+  var scriptT = 0, scriptFor = '', scriptCur = -2;
+  function drawScript(t) {
+    scriptT = t;
+    var box = $('#script'), id = st && st.scene && st.scene.id, L = id && DB.lines && DB.lines[id];
+    var on = !!L && L.length > 0 && (ui === 'preview' || ui === 'count' || ui === 'rec');
+    box.hidden = !on; if (!on) return;
+    if (scriptFor !== id) {
+      scriptFor = id; scriptCur = -2; box.textContent = ''; box.dir = st.scene.lang === 'en' ? 'ltr' : 'rtl';
+      var tr = box.appendChild(el('div', 'track'));
+      L.forEach(function (l) { tr.appendChild(el('p', null, l[2])); });
+    }
+    var cur = -1; for (var k = 0; k < L.length; k++) if (L[k][0] <= t + 0.15) cur = k;
+    if (cur === scriptCur) return;
+    scriptCur = cur;
+    var tr = box.firstChild, ps = tr.children;
+    [].forEach.call(ps, function (p, k) { p.className = k === cur ? 'cur' : k < cur ? 'past' : ''; });
+    var p = ps[Math.max(0, cur)]; // slide the list so this line sits in the middle of the box
+    tr.style.transform = 'translateY(' + Math.round(box.clientHeight / 2 - p.offsetTop - p.offsetHeight / 2) + 'px)';
+  }
 
   function startRec() {
     var s = st, key = roundKey; stopMedia(); take = null; ui = 'count'; drawStudio();

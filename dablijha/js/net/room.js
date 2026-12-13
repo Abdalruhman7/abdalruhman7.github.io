@@ -264,6 +264,27 @@
       pubLobby(); schedule();
     }
 
+    // دبلجها: a new device waits at the door until the host lets it in (room.admit / room.refuse). Players already
+    // in the room (same device id) come back without asking. Knocks the host never answers fade after 12 s of silence.
+    var knocks = {}, admitted = {};
+    function knockList() {
+      var t0 = now();
+      Object.keys(knocks).forEach(function (d) { if (t0 - knocks[d].at > 12000) delete knocks[d]; });
+      return Object.keys(knocks).map(function (d) { return { dev: d, name: knocks[d].m.name }; });
+    }
+    room.knocks = knockList;
+    room.admit = function (dev) {
+      run(function () {
+        var k = knocks[dev]; if (!k) return;
+        delete knocks[dev]; admitted[dev] = true; hello(k.cid, k.c, k.m); room._emit('knock', knockList());
+      });
+    };
+    room.refuse = function (dev) {
+      run(function () {
+        var k = knocks[dev]; if (!k) return;
+        delete knocks[dev]; H.kicked.push(dev); direct(k.cid, k.c.key, { t: 'deny', reason: 'refused' }); room._emit('knock', knockList());
+      });
+    };
     function hello(cid, c, m) {
       var name = clean(m.name, NAME_MAX, true);
       if (typeof m.dev !== 'string' || !/^[A-Za-z0-9_-]{16,64}$/.test(m.dev) || !name) return;
@@ -272,6 +293,14 @@
       Object.keys(H.players).forEach(function (pid) { if (H.players[pid].dev === m.dev && pid !== H.hostPid) p = H.players[pid]; });
       if (!p) {
         if (Object.keys(H.players).length >= MAX_PLAYERS) return direct(cid, c.key, { t: 'deny', reason: 'full' });
+        if (!admitted[m.dev]) {
+          var fresh = !knocks[m.dev];
+          knocks[m.dev] = { cid: cid, c: c, m: { dev: m.dev, name: name }, at: now() };
+          direct(cid, c.key, { t: 'wait' });
+          if (fresh) room._emit('knock', knockList());
+          return;
+        }
+        delete admitted[m.dev];
         var pid = rid(4);
         p = H.players[pid] = { pid: pid, dev: m.dev, name: name };
         if (H.phase === 'lobby') for (var i = 0; i < H.seats.length; i++) if (H.seats[i].kind === 'empty') { H.seats[i] = { kind: 'human', pid: p.pid }; break; }
@@ -595,7 +624,7 @@
     }).then(function (r) {
       B = r[0]; cid = r[1];
       return new Promise(function (ok, fail) {
-        var joined = false, hostKeyed = false, wasUp = false, retry;
+        var joined = false, hostKeyed = false, wasUp = false, retry, waiting = false;
         var failT = setTimeout(function () { end(); fail(new Error(!wasUp ? 'no-broker' : hostKeyed ? 'no-answer' : 'no-room')); }, T('join'));
         function helloLoop() { send({ t: 'hello', dev: dev, name: name }, true); retry = setTimeout(helloLoop, T('helloRetry')); }
 
@@ -638,7 +667,12 @@
                 ok(room);
               });
             }
-            if (m.t === 'deny' && !joined) { clearTimeout(retry); clearTimeout(failT); end(); return fail(new Error(String(m.reason) === 'full' ? 'full' : 'kicked')); }
+            if (m.t === 'wait' && !joined && !waiting) { // دبلجها: the host has to let us in
+              waiting = true; clearTimeout(failT);
+              failT = setTimeout(function () { end(); fail(new Error('no-answer')); }, 120000);
+              if (o.onWait) o.onWait();
+            }
+            if (m.t === 'deny' && !joined) { clearTimeout(retry); clearTimeout(failT); end(); var why = String(m.reason); return fail(new Error(why === 'full' || why === 'refused' ? why : 'kicked')); }
             if (m.t === 'kicked') { room._emit('error', { code: 'kicked' }); return end(); }
             if (m.t === 'reject' && m.reason === 'stale' && quiet >= 0 && m.seq > quiet) return; // our repeat lost the race: fine
             if (m.t === 'reject') { pending = null; room._emit('error', { code: 'rejected', reason: String(m.reason).slice(0, 40), seq: m.seq }); }
