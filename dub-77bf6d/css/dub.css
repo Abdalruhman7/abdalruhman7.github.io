@@ -1,0 +1,76 @@
+/* دبلجها! on top of the shared لقطها! base (style.css): cinema red instead of the game-show gold */
+:root{--sun:#ffcf4a;--coral:#ff4d5e;--ink:#120a14;--ink2:#1f1022;--ink3:#2d1530;--line:#4a2140;--muted:#c79fb8}
+.stage{background:radial-gradient(120% 70% at 50% 110%,#5a1030 0%,transparent 60%),radial-gradient(80% 60% at 50% -10%,#3a0f2a 0%,transparent 70%),var(--ink)}
+.stage::before,.stage::after{content:"";position:absolute;top:0;bottom:0;width:7vw;max-width:90px;
+  background:repeating-linear-gradient(90deg,#7a0f24 0 14px,#5a0a1a 14px 28px);box-shadow:0 0 40px rgba(0,0,0,.6);opacity:.55}
+.stage::before{right:0}.stage::after{left:0}
+.logo{color:var(--sun);text-shadow:0 6px 0 #a3122f,0 12px 0 rgba(0,0,0,.35)}
+.logo .bang{color:#fff;text-shadow:0 6px 0 #a3122f}
+.logo.sm{text-shadow:0 3px 0 #a3122f}
+.logo.sm .bang{text-shadow:0 3px 0 #a3122f}
+.btn.sun{box-shadow:0 6px 0 #a3122f}.btn.sun:active{box-shadow:0 2px 0 #a3122f}
+.how b{color:var(--coral)}
+.code.sm{font-size:30px;letter-spacing:6px;padding:0 14px;border-width:2px}
+
+.lobby-one{max-width:760px;margin:0 auto}
+
+/* pick */
+.scenes .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-bottom:22px}
+.scenes .group{font-family:var(--display);font-weight:400;font-size:26px;color:var(--cream);margin:6px 0 12px}
+.scene{text-align:start;background:var(--ink2);border:2px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;gap:2px;
+  padding-bottom:12px;transition:transform .15s ease,border-color .15s}
+.scene:hover,.scene:focus-visible{transform:translateY(-3px);border-color:var(--sun);outline:0}
+.scene img{width:100%;aspect-ratio:16/9;object-fit:cover;background:#000;margin-bottom:8px}
+.scene b{font-size:20px;font-weight:900;padding:0 14px}
+.scene .film{color:var(--sun);font-size:14px;font-weight:700;padding:0 14px;direction:ltr;text-align:right}
+.scene .meta{color:var(--muted);font-size:13px;padding:0 14px}
+.custom summary{cursor:pointer;font-weight:900;font-size:18px}
+.custom form{display:grid;gap:10px;margin-top:14px}
+.row3{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wait{text-align:center;padding:12vh 0 4vh}
+.clap{font-size:90px;animation:clap 1.2s ease-in-out infinite}
+@keyframes clap{50%{transform:rotate(-12deg) scale(1.08)}}
+
+/* studio */
+.studio{display:grid;grid-template-columns:1fr 320px;gap:20px}
+.screenbox{position:relative;border-radius:22px;overflow:hidden;background:#000;border:3px solid var(--line);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.frame{aspect-ratio:16/9;width:100%}
+.frame iframe,#yt{width:100%;height:100%;display:block;border:0}
+.shield{position:absolute;inset:0}
+.credit{position:absolute;left:12px;bottom:16px;direction:ltr;font:700 12px/1.3 system-ui,sans-serif;color:rgba(255,255,255,.85);
+  background:rgba(0,0,0,.55);padding:4px 9px;border-radius:8px;pointer-events:none}
+.rec{position:absolute;top:12px;right:12px;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.6);color:#fff;font:900 15px system-ui,sans-serif;
+  padding:6px 12px;border-radius:999px;direction:ltr}
+.rec i{width:12px;height:12px;border-radius:50%;background:var(--coral);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+.lvl{width:70px;height:8px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}
+.lvl b{display:block;height:100%;width:0;background:var(--mint);transition:width .06s linear}
+.count{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-size:160px;color:var(--sun);
+  text-shadow:0 8px 0 #a3122f;background:rgba(0,0,0,.45);animation:pop .8s ease}
+@keyframes pop{from{transform:scale(1.6);opacity:0}}
+.bar{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(255,255,255,.12)}
+.bar b{display:block;height:100%;width:0;background:var(--sun);transition:width .1s linear}
+.you{text-align:center;margin-bottom:14px}
+.you small{color:var(--muted);font-weight:700}
+.role{font-family:var(--display);font-size:40px;color:var(--sun);line-height:1.2}
+.role.sm{font-size:24px;color:var(--cream)}
+.sent{color:var(--mint);font-weight:900;margin-top:6px}
+.acts{display:grid;gap:10px}
+.acts .btn{width:100%;font-size:18px;padding:13px 18px}
+.castrow{display:flex;align-items:center;gap:10px;padding:7px 6px;border-radius:12px}
+.castrow.me{background:rgba(255,207,74,.12)}
+.castrow .av{width:40px;height:40px;font-size:20px;margin:0}
+.castrow .av.none{background:var(--ink3);color:var(--muted)}
+.castrow .who{flex:1;display:grid}
+.castrow .who span{color:var(--muted);font-size:13px}
+.castrow .tick{font-weight:900;color:var(--muted)}
+.castrow .tick.on{color:var(--mint);font-size:20px}
+.side{display:grid;gap:16px;align-content:start}
+.reacts{display:flex;justify-content:center;gap:8px}
+.reacts button{font-size:28px;width:52px;height:52px;border-radius:16px;background:var(--ink2);border:2px solid var(--line);transition:transform .1s}
+.reacts button:active{transform:scale(.85)}
+.floaters{position:relative;height:0}
+.floater{position:absolute;bottom:40px;font-size:46px;pointer-events:none;animation:float 2.6s ease-out forwards}
+@keyframes float{to{transform:translateY(-320px) scale(1.3);opacity:0}}
+
+@media (max-width:900px){.studio{grid-template-columns:1fr}.stage::before,.stage::after{display:none}}

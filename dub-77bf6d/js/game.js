@@ -1,0 +1,79 @@
+// دبلجها! rules as a DW.engine spec (js/core/engine-api.js). Pure: no DOM, no clock, no Math.random.
+// A round = one scene. The host picks it, the game hands its characters out (turning each round, so everyone gets a go),
+// every cast player records their character over the muted clip on their own device, and when all are in (or the host
+// stops waiting) everyone watches it together with the recorded voices.
+// Moves (seat 0 = the host): { t:'scene', s } host in pick/watch · { t:'done', r, o } cast player, o = when the recording
+// started, in seconds after the clip start · { t:'skip', r } host in record · { t:'play', r } and { t:'pick', r } host in watch
+// · { t:'end' } host: back to the lobby so room.start() seats players who joined later.
+(function (root) {
+  var DW = root.DW, DB = root.DB;
+  var MAX_LEN = 90, MAX_ROLES = 6, NAME = 16, TITLE = 40;
+
+  function create(o) {
+    var n = Math.max(1, Math.min(8, o.players | 0 || 1));
+    return { n: n, round: 0, phase: 'pick', scene: null, cast: fill(n, -1), done: fill(n, false), offs: fill(n, null), plays: 0 };
+  }
+  function fill(n, v) { var a = []; for (var i = 0; i < n; i++) a.push(v); return a; }
+  function str(x, max) { return typeof x === 'string' && x.trim().length > 0 && x.length <= max; }
+  function int(x, lo, hi) { return typeof x === 'number' && x % 1 === 0 && x >= lo && x <= hi; }
+
+  // A library id, or a YouTube clip the host typed in. Returns the full scene or null.
+  function scene(s) {
+    if (!s || typeof s !== 'object') return null;
+    if (typeof s.id === 'string') return DB.scenes.byId[s.id] || null;
+    if (typeof s.yt !== 'string' || !/^[\w-]{11}$/.test(s.yt) || !int(s.a, 0, 36000) || !int(s.b, s.a + 5, s.a + MAX_LEN)) return null;
+    if (!Array.isArray(s.roles) || !s.roles.length || s.roles.length > MAX_ROLES || !s.roles.every(function (r) { return str(r, NAME); })) return null;
+    if (!str(s.title, TITLE) || (s.credit != null && s.credit !== '' && !str(s.credit, TITLE))) return null;
+    return { id: 'custom', yt: s.yt, a: s.a, b: s.b, title: s.title.trim(), film: '', year: 0, credit: (s.credit || '').trim(),
+      roles: s.roles.map(function (r) { return r.trim(); }) };
+  }
+  // Role k goes to seat (start + k) % n; start moves on every round so the parts turn.
+  function castFor(n, roles, round) {
+    var c = fill(n, -1), k = Math.min(n, roles), start = ((round - 1) * k) % n;
+    for (var i = 0; i < k; i++) c[(start + i) % n] = i;
+    return c;
+  }
+
+  function isLegal(s, seat, m) {
+    if (!m || typeof m !== 'object' || seat < 0 || seat >= s.n) return false;
+    var host = seat === 0, now = m.r === s.round;
+    if (m.t === 'scene') return host && (s.phase === 'pick' || s.phase === 'watch') && !!scene(m.s);
+    if (m.t === 'done') return now && s.phase === 'record' && s.cast[seat] >= 0 && !s.done[seat] && typeof m.o === 'number' && m.o >= 0 && m.o <= 5;
+    if (m.t === 'skip') return host && now && s.phase === 'record';
+    if (m.t === 'play' || m.t === 'pick') return host && now && s.phase === 'watch';
+    if (m.t === 'end') return host && s.phase !== 'over';
+    return false;
+  }
+
+  function step(s, seat, m) {
+    if (m.t === 'scene') {
+      var sc = scene(m.s);
+      s.round++; s.scene = sc; s.phase = 'record'; s.plays = 0;
+      s.cast = castFor(s.n, sc.roles.length, s.round); s.done = fill(s.n, false); s.offs = fill(s.n, null);
+      return [{ type: 'scene', round: s.round }];
+    }
+    if (m.t === 'done') {
+      s.done[seat] = true; s.offs[seat] = Math.round(m.o * 1000) / 1000;
+      var ev = [{ type: 'done', seat: seat }];
+      if (s.cast.every(function (c, i) { return c < 0 || s.done[i]; })) { s.phase = 'watch'; ev.push({ type: 'ready' }); }
+      return ev;
+    }
+    if (m.t === 'skip') { s.phase = 'watch'; return [{ type: 'ready' }]; }
+    if (m.t === 'play') { s.plays++; return [{ type: 'play', n: s.plays }]; }
+    if (m.t === 'end') { s.phase = 'over'; return [{ type: 'over' }]; }
+    s.phase = 'pick'; return [{ type: 'pick' }]; // 'pick'
+  }
+
+  var game = DW.engine.define({
+    id: 'dablijha', create: create, isLegal: isLegal, step: step,
+    view: function (s) { return DW.engine.clone(s); }, // nothing secret
+    current: function () { return -1; }, // nobody waits for a turn; also keeps room.js from scheduling bots
+    legalMoves: function () { return []; },
+    isOver: function (s) { return s.phase === 'over'; } // only via 'end' (host seating newcomers): scene after scene until then
+  });
+  game.anySeq = true; game.openSeats = true; game.publicView = game.view;
+  game.scene = scene; game.castFor = castFor; game.MAX_LEN = MAX_LEN;
+  DW.engine.games.dablijha = game;
+  DB.game = game;
+  if (typeof module !== 'undefined') module.exports = game;
+})(typeof window !== 'undefined' ? window : globalThis);

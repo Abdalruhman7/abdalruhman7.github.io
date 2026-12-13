@@ -1,0 +1,336 @@
+// دبلجها! screens: home -> lobby -> pick (host chooses a scene) -> studio (record, then watch together) -> pick ...
+// The room layer (js/net/room.js) carries the state and the recorded voices; the host's browser runs js/game.js.
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var DB = window.DB, game = DB.game, dub = DB.dub, net = DW.net, LQ = window.LQ;
+  var COLORS = ['#ffc83d', '#5ec8ff', '#ff5a5f', '#3ddc97', '#c792ff', '#ff9f43', '#9ee86b', '#f78fb3'];
+  var ERR = { 'bad-code': 'الكود غلط', 'no-crypto': 'المتصفح ما يدعم اللعب أونلاين', 'no-broker': 'ما قدرنا نوصل للسيرفر، جرّب بعد شوي',
+    'no-room': 'ما في روم بهالكود', 'no-answer': 'المضيف مو موجود الحين', full: 'الروم مليان', kicked: 'انطردت من هالروم',
+    'no-server': 'السيرفرات مشغولة، جرّب بعد شوي', closed: 'المضيف سكّر الروم', 'host-gone': 'المضيف طلع من الروم',
+    'no-mic': 'المتصفح ما يدعم التسجيل', 'mic-denied': 'لازم تسمح للمايك عشان تسجّل', 'no-yt': 'ما قدرنا نشغّل يوتيوب، تأكد من النت',
+    'too-big': 'التسجيل كبير، جرّب مرة ثانية', 'error:100': 'هالمقطع انحذف من يوتيوب، اختار مشهد ثاني',
+    'error:101': 'يوتيوب مانع هالمقطع عندك (وضع التقييد بالشبكة)، اختار مشهد ثاني' };
+  ERR['error:150'] = ERR['error:151'] = ERR['error:101'];
+
+  var room = null, lobby = null, st = null, gid = -1;
+  var voices = {};   // blob name -> 'mime,base64' (everything heard this session)
+  var take = null;   // my recording of this round { data, off, key }
+  var ui = 'idle';   // studio: idle | preview | count | rec | review | send | watching
+  var media = null, bufs = null, bufKey = '', lastPlay = 0, roundKey = '', watchT = 0;
+
+  function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
+  function show(id) { if ($('#' + id).classList.contains('on')) return; document.querySelectorAll('.screen').forEach(function (s) { s.classList.toggle('on', s.id === id); }); scrollTo(0, 0); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function avatar(name, i) { var a = el('div', 'av', (name || '?').trim()[0] || '?'); a.style.background = COLORS[i % COLORS.length]; return a; }
+  function toast(msg, bad) {
+    var t = $('#toast'); t.textContent = msg; t.classList.toggle('bad', !!bad); t.classList.add('show');
+    clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('show'); }, 1600);
+  }
+  function banner(big, small) {
+    var b = $('#banner'), d = b.firstElementChild; d.textContent = big;
+    if (small) d.appendChild(el('small', null, small));
+    b.classList.add('show'); clearTimeout(b._h); b._h = setTimeout(function () { b.classList.remove('show'); }, 1600);
+  }
+  function busy(btn, on, text) { if (on) { btn._t = btn.textContent; btn.textContent = text; } else if (btn._t) btn.textContent = btn._t; btn.disabled = on; }
+  function myName() { return $('#name').value.trim().slice(0, 16); }
+  function mySeat() { return room ? room.seat() : -1; }
+  function isHost() { return !!(room && room.isHost); }
+  function nameOf(seat) { var s = lobby && lobby.seats[seat]; return s && s.name || 'لاعب'; }
+  function blobName(seat) { return 'g' + gid + 'r' + st.round + 's' + seat; }
+  function oops(e) { var k = e && (e.message || e.code); if (k !== 'cancelled') toast(ERR[k] || 'صار خطأ، جرّب مرة ثانية', true); }
+  function stopMedia() { if (media) { var m = media; media = null; m.stop(true); } dub.stopAll(); }
+
+  // ---------------------------------------------------------------- home
+  $('#name').value = store('db.name') || '';
+  $('#name').addEventListener('input', function () { store('db.name', myName()); });
+  function homeErr(e) { $('#homeErr').textContent = ERR[e && (e.message || e.code)] || 'صار خطأ، جرّب مرة ثانية'; }
+  function needName() { if (myName()) return true; $('#homeErr').textContent = 'اكتب اسمك أول'; $('#name').focus(); return false; }
+  $('#create').onclick = function () {
+    if (!needName()) return;
+    var btn = this; busy(btn, true, 'قاعد يسوي الروم…'); $('#homeErr').textContent = '';
+    net.createRoom({ name: myName(), game: 'dablijha', options: { players: 8 } }).then(attach, homeErr).then(function () { busy(btn, false); });
+  };
+  function join() {
+    if (!needName()) return;
+    var code = net.normalizeCode($('#code').value);
+    if (!code) { $('#homeErr').textContent = 'الكود ٥ حروف، مثل K7QXA'; return; }
+    var btn = $('#join'); busy(btn, true, 'يدخل…'); $('#homeErr').textContent = '';
+    net.joinRoom(code, { name: myName() }).then(attach, homeErr).then(function () { busy(btn, false); });
+  }
+  $('#join').onclick = join;
+  $('#code').addEventListener('keydown', function (e) { if (e.key === 'Enter') join(); });
+  if (net.savedRoom()) $('#resume').hidden = false;
+  $('#resume').onclick = function () {
+    var btn = this; busy(btn, true, 'يرجع…');
+    net.resumeRoom().then(function (r) { if (r) attach(r); else { btn.hidden = true; homeErr({ code: 'closed' }); } }, homeErr)
+      .then(function () { busy(btn, false); });
+  };
+  var fromLink = /[?&]room=([A-Za-z0-9]{5})/.exec(location.search); // a shared invite link fills the code
+  if (fromLink) $('#code').value = fromLink[1].toUpperCase();
+
+  function attach(r) {
+    room = r; lobby = null; st = null; gid = -1; roundKey = '';
+    $('#resume').hidden = true;
+    r.on('lobby', onLobby); r.on('snapshot', onSnap); r.on('error', onErr); r.on('blob', onBlob); r.on('chat', onChat);
+    show('lobby'); LQ.sfx('create');
+    if (r.lobby) onLobby(r.lobby);
+    dub.load().catch(function () { }); // warm the player up while people join
+  }
+  function leave(msg) {
+    stopMedia();
+    var r = room; room = null; lobby = null; st = null;
+    if (r) r.leave();
+    show('home'); $('#homeErr').textContent = msg || '';
+    $('#resume').hidden = !net.savedRoom();
+  }
+  ['#leaveLobby', '#leavePick', '#leaveStudio'].forEach(function (id) {
+    $(id).onclick = function () { if (!isHost() || confirm('إذا طلعت ينسكّر الروم على الكل. متأكد؟')) leave(); };
+  });
+  function onErr(e) {
+    if (e.code === 'closed' || e.code === 'kicked' || e.code === 'host-gone') return leave(ERR[e.code]);
+    if (e.code === 'rejected') return;
+    $('#lobbyErr').textContent = ERR[e.code] || '';
+  }
+
+  // ---------------------------------------------------------------- lobby
+  function people(l) {
+    var out = [];
+    l.seats.forEach(function (s) { if (s.kind === 'human') out.push(s); });
+    l.watchers.forEach(function (w) { if (!out.some(function (p) { return p.pid === w.pid; })) out.push(w); });
+    return out;
+  }
+  function onLobby(l) {
+    var prev = lobby; lobby = l;
+    if (l.phase === 'closed') return leave(ERR.closed);
+    $('#roomCode').textContent = $('#roomCode2').textContent = l.code;
+    var ps = people(l), host = isHost(), box = $('#seats');
+    if (prev && people(prev).length < ps.length) LQ.sfx('join');
+    $('#pCount').textContent = 'اللاعبين (' + ps.length + ' من 8)';
+    box.textContent = '';
+    ps.forEach(function (p, i) {
+      var s = el('div', 'seat');
+      if (p.pid === l.hostPid) s.appendChild(el('span', 'crown', '👑'));
+      s.appendChild(avatar(p.name, i));
+      s.appendChild(el('div', 'nm', p.name + (p.pid === room.pid ? ' (أنت)' : '')));
+      s.appendChild(el('div', 'st' + (p.online === false ? ' off' : ''), p.pid === l.hostPid ? 'المضيف' : p.online === false ? 'انقطع…' : 'جاهز ✓'));
+      if (host && p.pid !== l.hostPid) { var k = el('button', 'kick', 'طرد'); k.onclick = function () { room.kick(p.pid); }; s.appendChild(k); }
+      box.appendChild(s);
+    });
+    for (var i = ps.length; i < 8; i++) box.appendChild(el('div', 'seat empty', 'ينتظر…'));
+    $('#start').hidden = !host;
+    $('#startHint').textContent = host ? (ps.length < 2 ? 'تقدر تجرّب لحالك، بس الوناسة مع ربعك' : '') : 'ينتظر المضيف يبدأ…';
+    var newbies = l.phase === 'playing' ? l.watchers.filter(function (w) { return w.online; }).length : 0;
+    $('#reseat').hidden = !host || !newbies;
+    $('#reseat').textContent = 'دخّل اللاعبين الجدد (' + newbies + ')';
+    if (l.phase !== 'playing' && !$('#home').classList.contains('on')) { stopMedia(); show('lobby'); }
+    if (st) drawStudio();
+  }
+  $('#start').onclick = function () { getMicEarly(); room.start(); };
+  $('#reseat').onclick = function () { room.sendMove({ t: 'end' }); }; // see game.js: ends the session, then start() seats everyone
+  $('#copy').onclick = function () {
+    var c = $('#roomCode').textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText(c) : Promise.reject()).then(function () { toast('انسخ الكود'); }, function () { toast(c); });
+  };
+  function getMicEarly() { dub.getMic().catch(function () { }); } // ask for the mic on a click, not in the middle of a take
+
+  // ---------------------------------------------------------------- pick a scene
+  function drawScenes() {
+    var root = $('#scenes'); if (root.childElementCount) return;
+    DB.scenes.groups.forEach(function (g) {
+    root.appendChild(el('h4', 'group', g.name));
+    var box = root.appendChild(el('div', 'grid'));
+    DB.scenes.list.filter(function (s) { return s.lang === g.lang; }).forEach(function (s) {
+      var c = el('button', 'scene');
+      var img = el('img'); img.src = 'https://i.ytimg.com/vi/' + s.yt + '/mqdefault.jpg'; img.alt = ''; img.loading = 'lazy';
+      c.appendChild(img);
+      c.appendChild(el('b', null, s.title));
+      c.appendChild(el('span', 'film', s.film + ' (' + s.year + ')'));
+      c.appendChild(el('span', 'meta', '🎭 ' + s.roles.join('، ') + ' · ' + (s.b - s.a) + ' ث'));
+      c.onclick = function () { if (st) room.sendMove({ t: 'scene', s: { id: s.id } }); };
+      box.appendChild(c);
+    });
+    });
+  }
+  function secs(v) {
+    v = String(v || '').trim(); if (!v) return NaN;
+    var p = v.split(':').map(Number); if (p.some(isNaN)) return NaN;
+    return Math.round(p.reduce(function (a, b) { return a * 60 + b; }, 0));
+  }
+  $('#customForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var m = /(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/.exec($('#cUrl').value) || /^([\w-]{11})$/.exec($('#cUrl').value.trim());
+    var s = { yt: m && m[1], a: secs($('#cA').value), b: secs($('#cB').value), title: $('#cTitle').value.trim(),
+      roles: $('#cRoles').value.split(/[،,]/).map(function (r) { return r.trim().slice(0, 16); }).filter(Boolean), credit: $('#cCredit').value.trim() };
+    var err = !s.yt ? 'الرابط مو رابط يوتيوب' : isNaN(s.a) || isNaN(s.b) ? 'اكتب الوقت مثل 1:05' : s.b - s.a < 5 ? 'المقطع قصير' :
+      s.b - s.a > game.MAX_LEN ? 'أطول شي ' + game.MAX_LEN + ' ثانية' : !s.title ? 'اكتب اسم للمشهد' : !s.roles.length ? 'اكتب الشخصيات وبينها فاصلة' :
+      s.roles.length > 6 ? 'أكثر شي ٦ شخصيات' : '';
+    $('#cErr').textContent = err;
+    if (!err && st) room.sendMove({ t: 'scene', s: s });
+  });
+
+  // ---------------------------------------------------------------- game state
+  function onSnap(sn) {
+    var s = sn.publicState, ev = sn.events || [];
+    if (sn.gid !== gid) { gid = sn.gid; take = null; }
+    st = s;
+    if (s.phase === 'over') { stopMedia(); return; } // host is seating newcomers: the lobby shows next
+    var key = gid + ':' + s.round;
+    if (key !== roundKey) { roundKey = key; newRound(s); }
+    if (s.phase === 'pick') { stopMedia(); ui = 'idle'; drawScenes(); $('#pickHost').hidden = !isHost(); $('#pickWait').hidden = isHost(); show('pick'); }
+    else show('studio');
+    ev.forEach(function (e) { react(e, s); });
+    if (s.phase === 'watch' && !watchT) { watchT = Date.now(); setTimeout(drawStudio, 15100); }
+    if (s.phase === 'watch' && s.plays !== lastPlay) { lastPlay = s.plays; if (s.plays > 0) playAll(); }
+    if (s.phase !== 'pick') drawStudio();
+  }
+  function newRound(s) {
+    stopMedia(); take = null; ui = 'idle'; bufs = null; bufKey = ''; lastPlay = s.plays; watchT = 0;
+    $('#bar').style.width = '0';
+    if (!s.scene) return;
+    var me = mySeat(), role = me >= 0 ? s.cast[me] : -1;
+    $('#rNow').textContent = s.round; $('#sTitle').textContent = s.scene.title;
+    var c = s.scene.film ? '© ' + s.scene.year + ' ' + s.scene.credit + ' · ' + s.scene.film : s.scene.credit ? '© ' + s.scene.credit : '';
+    $('#credit').textContent = c; $('#credit').hidden = !c;
+    if (s.phase === 'record') { banner(s.scene.title, role >= 0 ? 'دورك: ' + s.scene.roles[role] : 'تتفرج هالمرة'); LQ.sfx('round'); }
+  }
+  function react(e, s) {
+    if (e.type === 'done' && e.seat !== mySeat()) { toast(nameOf(e.seat) + ' خلّص ✓'); LQ.sfx('got'); }
+    if (e.type === 'ready') { banner('الكل خلّص!', 'يلا نتفرج'); LQ.sfx('reveal'); }
+    if (e.type === 'pick' || e.type === 'scene') LQ.sfx('flip');
+  }
+  function onBlob(b) { voices[b.name] = b.data; if (st && st.phase === 'watch') drawStudio(); }
+
+  // ---------------------------------------------------------------- studio
+  function castSeats(s) { var a = []; s.cast.forEach(function (r, i) { if (r >= 0) a.push(i); }); return a; }
+  function wanted(s) { return castSeats(s).filter(function (i) { return s.done[i]; }); } // voices we expect to receive
+  function have(s) { return wanted(s).filter(function (i) { return voices[blobName(i)] || (i === mySeat() && take); }); }
+
+  function drawStudio() {
+    var s = st; if (!s || !s.scene || s.phase === 'pick') return;
+    var me = mySeat(), role = me >= 0 ? s.cast[me] : -1, host = isHost();
+    // who plays whom
+    var list = $('#castList'); list.textContent = '';
+    s.scene.roles.forEach(function (r, k) {
+      var seat = s.cast.indexOf(k), row = el('div', 'castrow' + (seat === me && seat >= 0 ? ' me' : ''));
+      row.appendChild(seat >= 0 ? avatar(nameOf(seat), seat) : el('div', 'av none', '؟'));
+      var t = el('div', 'who'); t.appendChild(el('b', null, r)); t.appendChild(el('span', null, seat >= 0 ? nameOf(seat) : 'بدون صوت'));
+      row.appendChild(t);
+      if (seat >= 0) row.appendChild(el('span', 'tick' + (s.done[seat] ? ' on' : ''), s.done[seat] ? '✓' : s.phase === 'record' ? '🎙…' : '—'));
+      list.appendChild(row);
+    });
+    var watchers = s.cast.map(function (r, i) { return r < 0 ? nameOf(i) : null; }).filter(Boolean);
+    if (watchers.length) list.appendChild(el('p', 'hint', 'يتفرجون: ' + watchers.join('، ')));
+
+    var you = $('#you'); you.textContent = '';
+    var acts = $('#acts'); acts.textContent = '';
+    var hint = '';
+    function btn(text, cls, fn, off) { var b = el('button', 'btn ' + cls, text); b.onclick = fn; b.disabled = !!off; acts.appendChild(b); return b; }
+
+    if (s.phase === 'record') {
+      $('#reacts').hidden = true;
+      if (role >= 0) { you.appendChild(el('small', null, 'دورك')); you.appendChild(el('div', 'role', s.scene.roles[role])); }
+      else you.appendChild(el('div', 'role sm', me < 0 ? 'دخلت والمشهد شغال، تتفرج' : 'تتفرج هالمرة'));
+      if (ui === 'preview') btn('⏹ وقف', 'ghost', function () { stopMedia(); ui = 'idle'; drawStudio(); });
+      else if (ui === 'count' || ui === 'rec') { btn('⏹ وقف التسجيل', 'coral', function () { if (media) media.stop(false); }); hint = 'تكلم بس لما تتكلم شخصيتك'; }
+      else if (ui === 'send') btn('يرسل…', 'sun', null, true);
+      else if (role >= 0 && s.done[me]) { you.appendChild(el('div', 'sent', '✓ وصل تسجيلك')); hint = 'ننتظر الباقين'; preview(); }
+      else if (role >= 0 && take && ui === 'review') {
+        btn('✅ أرسل', 'sun', send);
+        btn('▶ اسمع تسجيلك', 'ghost', review);
+        btn('🔁 عيد', 'ghost', startRec);
+      } else if (role >= 0) {
+        btn('🎙 سجّل دورك', 'sun', startRec);
+        preview();
+        hint = 'اسمع المشهد بالصوت أول عشان تعرف متى تتكلم';
+      } else preview();
+      if (host && ui !== 'rec' && ui !== 'count') {
+        var left = castSeats(s).filter(function (i) { return !s.done[i]; }).length;
+        if (left && (role < 0 || s.done[me])) btn('⏭ لا تنتظرهم، نتفرج', 'ghost', function () { room.sendMove({ t: 'skip', r: s.round }); });
+      }
+    } else { // watch
+      $('#reacts').hidden = false;
+      var w = wanted(s), h = have(s);
+      you.appendChild(el('div', 'role sm', h.length < w.length ? 'يحمّل الأصوات ' + h.length + ' من ' + w.length + '…' : 'الأصوات جاهزة 🎬'));
+      if (ui === 'watching') btn('⏹ وقف', 'ghost', function () { stopMedia(); ui = 'idle'; drawStudio(); });
+      if (host) {
+        if (ui !== 'watching') btn(s.plays ? '🔁 عيده للكل' : '▶ شغّل للكل', 'sun', function () { room.sendMove({ t: 'play', r: s.round }); }, h.length < w.length && !s.plays && Date.now() - watchT < 15000);
+        btn('🎬 مشهد ثاني', 'ghost', function () { room.sendMove({ t: 'pick', r: s.round }); });
+        if (h.length < w.length) hint = 'إذا علّق تحميل صوت، تقدر تشغّل بدونه بعد شوي';
+      } else hint = s.plays ? '' : 'المضيف يشغّله للكل';
+    }
+    $('#studioHint').textContent = hint;
+
+    function preview() {
+      if (ui === 'preview') return;
+      btn('🔊 اسمع الأصلي', 'ghost', function () {
+        stopMedia(); ui = 'preview'; drawStudio();
+        media = dub.clip(s.scene, { muted: false, onTime: progress, onError: oops, onEnd: function () { if (ui === 'preview') { ui = 'idle'; drawStudio(); } } });
+      });
+    }
+  }
+  function progress(t, len) { $('#bar').style.width = Math.min(100, t / len * 100) + '%'; }
+
+  function startRec() {
+    var s = st, key = roundKey; stopMedia(); take = null; ui = 'count'; drawStudio();
+    var n = 3, c = $('#count');
+    function tickDown() {
+      if (ui !== 'count') { c.hidden = true; return; }
+      if (n === 0) { c.hidden = true; return go(); }
+      c.hidden = false; c.textContent = n--; LQ.sfx('tick');
+      setTimeout(tickDown, 800);
+    }
+    dub.getMic().then(tickDown, function (e) { ui = 'idle'; drawStudio(); oops(e); });
+    function go() {
+      var r = dub.record(s.scene, { onTime: progress, onLevel: function (v) { $('#lvl').style.width = v * 100 + '%'; },
+        onStart: function () { ui = 'rec'; $('#rec').hidden = false; drawStudio(); } });
+      media = { stop: function (cancel) { r.stop(cancel); } };
+      r.done.then(function (t) {
+        media = null; $('#rec').hidden = true;
+        if (roundKey !== key) return; // the round moved on while recording
+        take = { data: t.data, off: t.off }; ui = 'review'; drawStudio(); LQ.sfx('hit');
+      }, function (e) { media = null; $('#rec').hidden = true; if (ui === 'rec' || ui === 'count') { ui = 'idle'; drawStudio(); } oops(e); });
+    }
+  }
+  function review() {
+    stopMedia(); ui = 'preview'; drawStudio();
+    dub.voices([take.data]).then(function (b) {
+      if (ui !== 'preview') return;
+      media = dub.watch(st.scene, [{ buf: b[0], off: take.off }], { onTime: progress, onError: oops,
+        onEnd: function () { if (ui === 'preview') { ui = 'review'; drawStudio(); } } });
+    });
+  }
+  function send() {
+    var s = st, me = mySeat(), t = take; if (!t) return;
+    stopMedia(); ui = 'send'; drawStudio();
+    voices[blobName(me)] = t.data;
+    room.sendBlob(blobName(me), t.data).then(function () {
+      room.sendMove({ t: 'done', r: s.round, o: t.off });
+      ui = 'idle'; LQ.sfx('create');
+    }, function (e) { ui = 'review'; drawStudio(); oops(e); });
+  }
+  function playAll() {
+    var s = st; stopMedia(); ui = 'watching'; drawStudio();
+    var seats = have(s), key = roundKey + ':' + seats.join(',');
+    var ready = bufKey === key && bufs ? Promise.resolve(bufs) : dub.voices(seats.map(function (i) { return voices[blobName(i)]; }));
+    ready.then(function (b) {
+      bufs = b; bufKey = key;
+      if (ui !== 'watching' || st !== s) return;
+      banner('🎬 أكشن!');
+      media = dub.watch(s.scene, seats.map(function (i, k) { return { buf: b[k], off: s.offs[i] || 0 }; }),
+        { onTime: progress, onError: oops, onEnd: function () { if (ui === 'watching') { ui = 'idle'; drawStudio(); LQ.sfx('win'); } } });
+    });
+  }
+
+  // reactions float over everyone's screen
+  $('#reacts').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && room) room.chat(b.dataset.e, 'react'); });
+  function onChat(m) {
+    if (m.kind !== 'react') return;
+    var f = el('div', 'floater', m.text.slice(0, 4)); f.style.left = 10 + Math.random() * 80 + '%';
+    $('#floaters').appendChild(f); setTimeout(function () { f.remove(); }, 2600);
+  }
+
+  document.addEventListener('click', function (e) { if (e.target.closest('button')) LQ.sfx('click'); });
+  if (!net.supported()) $('#homeErr').textContent = ERR['no-crypto'];
+  if (location.protocol === 'file:') $('#homeErr').textContent = 'افتح اللعبة من رابطها (https)، يوتيوب والمايك ما يشتغلون من ملف';
+  window.DBT = { room: function () { return room; }, st: function () { return st; }, voices: voices }; // tests read this
+})();
