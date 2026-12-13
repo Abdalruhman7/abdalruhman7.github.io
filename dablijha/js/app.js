@@ -218,7 +218,7 @@
   }
   function newRound(s) {
     stopMedia(); take = null; ui = 'idle'; bufs = null; bufKey = ''; lastPlay = s.plays; watchT = 0;
-    $('#bar').style.width = '0';
+    $('#bar').style.transform = 'scaleX(0)';
     if (!s.scene) return;
     var me = mySeat(), role = me >= 0 ? s.cast[me] : -1;
     $('#rNow').textContent = s.round; $('#sTitle').textContent = s.scene.title;
@@ -305,7 +305,7 @@
       });
     }
   }
-  function progress(t, len) { $('#bar').style.width = Math.min(100, t / len * 100) + '%'; drawScript(t); }
+  function progress(t, len) { $('#bar').style.transform = 'scaleX(' + Math.min(1, t / len).toFixed(4) + ')'; drawScript(t); }
   // the scene's script (js/lines.js) in a box under the video while listening and recording: it scrolls by itself and
   // keeps the line being said now in the middle, lit up
   var scriptT = 0, scriptFor = '', scriptCur = -2;

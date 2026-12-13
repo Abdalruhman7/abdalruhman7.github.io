@@ -54,7 +54,7 @@
   text-shadow:0 8px 0 #a3122f;background:rgba(0,0,0,.45);animation:pop .8s ease}
 @keyframes pop{from{transform:scale(1.6);opacity:0}}
 .bar{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(255,255,255,.12)}
-.bar b{display:block;height:100%;width:0;background:var(--sun);transition:width .1s linear}
+.bar b{display:block;height:100%;background:var(--sun);transform:scaleX(0);transform-origin:right;transition:transform .1s linear;will-change:transform}
 .you{text-align:center;margin-bottom:14px}
 .you small{color:var(--muted);font-weight:700}
 .role{font-family:var(--display);font-size:40px;color:var(--sun);line-height:1.2}

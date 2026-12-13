@@ -13,7 +13,7 @@ input{font:inherit}
 .stage{position:fixed;inset:0;z-index:-1;overflow:hidden;
   background:radial-gradient(120% 70% at 50% 110%,#3a2a8a 0%,transparent 60%),
              radial-gradient(80% 60% at 50% -10%,#2a1f66 0%,transparent 70%),var(--ink)}
-.beam{position:absolute;top:-20%;width:46vw;height:140%;opacity:.16;filter:blur(8px);transform-origin:50% 0;
+.beam{position:absolute;top:-20%;width:46vw;height:140%;opacity:.13;transform-origin:50% 0;will-change:transform;-webkit-mask-image:linear-gradient(90deg,transparent,#000 38%,#000 62%,transparent);mask-image:linear-gradient(90deg,transparent,#000 38%,#000 62%,transparent);
   background:linear-gradient(to bottom,rgba(255,200,61,.9),transparent 75%);clip-path:polygon(45% 0,55% 0,100% 100%,0 100%)}
 .beam.a{right:-8vw;animation:sway 9s ease-in-out infinite}
 .beam.b{left:-8vw;animation:sway 11s ease-in-out infinite reverse;background:linear-gradient(to bottom,rgba(94,200,255,.9),transparent 75%)}
@@ -21,7 +21,7 @@ input{font:inherit}
 .dots{position:absolute;inset:0;background-image:radial-gradient(rgba(255,244,223,.07) 1px,transparent 1.5px);background-size:22px 22px;mask-image:linear-gradient(to bottom,#000,transparent 70%)}
 
 /* design-only screen switcher */
-.switch{position:sticky;top:0;z-index:20;display:flex;gap:6px;justify-content:center;padding:10px;background:rgba(20,15,46,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.switch{position:sticky;top:0;z-index:20;display:flex;gap:6px;justify-content:center;padding:10px;background:rgba(20,15,46,.96);border-bottom:1px solid var(--line)}
 .switch button{padding:7px 14px;border-radius:999px;font-weight:700;font-size:14px;color:var(--muted);border:1px solid var(--line)}
 .switch button.on{background:var(--sun);color:var(--ink);border-color:var(--sun)}
 .switch small{align-self:center;color:var(--muted);font-size:12px;margin-inline-start:8px}

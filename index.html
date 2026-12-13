@@ -196,58 +196,84 @@ output.bad{color:#ff8a7a}
 // slowly and lean away from the pointer, dots near it swell and light up, and a click sends a ring of light out.
 (() => {
   const cv = document.getElementById('field'), g = cv.getContext('2d');
+  // the clouds are soft, so they are painted on a canvas 1/8 the size and stretched up: full-size gradient fills
+  // every frame were what made the page stutter (owner 2026-12-13)
+  const fog = document.createElement('canvas'), f = fog.getContext('2d'), FS = 8;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const GAP = 24, REACH = 230;
+  const GAP = 24, REACH = 230, STEPS = 12;
   const P = { x: -1e4, y: -1e4, sx: 0, sy: 0 };
-  let W = 0, H = 0, dots = [], rings = [], t = 0, col = [63, 214, 198], want = col;
+  let W = 0, H = 0, dots = [], rings = [], t = 0, last = 0, col = [63, 214, 198], want = col;
   const hex = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16));
   const rgba = (c, a) => `rgba(${c.map(Math.round).join(',')},${a})`;
   window.setFieldColour = h => { want = hex(h); if (calm) draw(); };
 
   function size() {
-    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const dpr = Math.min(devicePixelRatio || 1, 1.5);
     W = innerWidth; H = innerHeight;
     cv.width = W * dpr; cv.height = H * dpr;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fog.width = Math.ceil(W / FS); fog.height = Math.ceil(H / FS);
     dots = [];
     for (let y = GAP / 2; y < H; y += GAP) for (let x = GAP / 2; x < W; x += GAP) dots.push({ x, y, l: 0 });
     if (calm) draw();
   }
 
   function cloud(x, y, r, c, a) {
-    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    x /= FS; y /= FS; r /= FS;
+    const gr = f.createRadialGradient(x, y, 0, x, y, r);
     gr.addColorStop(0, rgba(c, a)); gr.addColorStop(1, rgba(c, 0));
-    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    f.fillStyle = gr; f.fillRect(0, 0, fog.width, fog.height);
   }
 
-  function draw() {
-    t += 1 / 60;
-    col = col.map((c, k) => c + (want[k] - c) * .05);
+  const buckets = Array.from({ length: STEPS }, () => []);
+  function draw(now) {
+    const dt = last && now ? Math.min(.05, (now - last) / 1000) : 1 / 60; last = now || 0; // same speed on 60 and 144 Hz
+    t += dt;
+    const k60 = dt * 60; // easing per 60 Hz frame, scaled to this frame
+    col = col.map((c, k) => c + (want[k] - c) * Math.min(1, .05 * k60));
     const deep = col.map((c, k) => c * .45 + [70, 40, 140][k] * .55); // the accent pulled toward violet for depth
     // the clouds lean a little away from the pointer, so the picture feels like it has depth
     const tx = P.x > -1e3 ? (P.x / W - .5) : 0, ty = P.y > -1e3 ? (P.y / H - .5) : 0;
-    P.sx += (tx - P.sx) * .04; P.sy += (ty - P.sy) * .04;
-    g.clearRect(0, 0, W, H);
+    P.sx += (tx - P.sx) * Math.min(1, .04 * k60); P.sy += (ty - P.sy) * Math.min(1, .04 * k60);
+    f.clearRect(0, 0, fog.width, fog.height);
     const m = Math.max(W, H);
     cloud(W * (.22 + .06 * Math.sin(t * .13)) - P.sx * 60, H * (.3 + .05 * Math.cos(t * .11)) - P.sy * 40, m * .55, col, .22);
     cloud(W * (.78 + .05 * Math.cos(t * .09)) - P.sx * 90, H * (.78 + .06 * Math.sin(t * .12)) - P.sy * 60, m * .5, deep, .3);
     cloud(W * (.55 + .08 * Math.sin(t * .07 + 2)) - P.sx * 30, H * (.12 + .04 * Math.sin(t * .1)) - P.sy * 20, m * .35, col, .12);
+    if (P.x > -1e3) cloud(P.x, P.y, 180, col, .1); // soft light under the pointer
+    g.clearRect(0, 0, W, H);
+    g.imageSmoothingEnabled = true;
+    g.drawImage(fog, 0, 0, W, H);
 
-    rings = rings.filter(o => (o.r += 10) < 1000);
+    rings = rings.filter(o => (o.r += 10 * k60) < 1000);
+    // quiet dots share one colour, so they are drawn in a few batches by brightness instead of one fill each
+    for (const b of buckets) b.length = 0;
+    const lit = [];
     for (const d of dots) {
       const dx = d.x - P.x, dy = d.y - P.y, dist = Math.hypot(dx, dy);
       const near = dist < REACH ? 1 - dist / REACH : 0;
       const wave = .5 + .5 * Math.sin(d.x * .006 + d.y * .004 - t * .9);
       let ring = 0;
       for (const o of rings) ring = Math.max(ring, Math.max(0, 1 - Math.abs(Math.hypot(d.x - o.x, d.y - o.y) - o.r) / 46) * (1 - o.r / 1000));
-      d.l += (Math.min(1, near * near * 1.3 + ring) - d.l) * .2;
+      d.l += (Math.min(1, near * near * 1.3 + ring) - d.l) * Math.min(1, .2 * k60);
+      if (d.l > .05) { lit.push(d, dx, dy, dist, near, wave); continue; }
+      buckets[Math.min(STEPS - 1, Math.floor(wave * STEPS))].push(d.x - .8 - d.l * 1.7, d.y - .8 - d.l * 1.7, 1.6 + d.l * 3.4);
+    }
+    for (let k = 0; k < STEPS; k++) {
+      const b = buckets[k]; if (!b.length) continue;
+      g.fillStyle = rgba(col, .1 + (k + .5) / STEPS * .14);
+      g.beginPath();
+      for (let i = 0; i < b.length; i += 3) g.rect(b[i], b[i + 1], b[i + 2], b[i + 2]);
+      g.fill();
+    }
+    for (let i = 0; i < lit.length; i += 6) {
+      const d = lit[i], dx = lit[i + 1], dy = lit[i + 2], dist = lit[i + 3], near = lit[i + 4], wave = lit[i + 5];
       const push = near * 12;
       const x = d.x + (dist > .1 ? dx / dist * push : 0), y = d.y + (dist > .1 ? dy / dist * push : 0);
       const s = 1.6 + d.l * 3.4;
-      g.fillStyle = rgba(d.l > .05 ? col.map(c => c + (255 - c) * d.l * .35) : col, .1 + wave * .14 + d.l * .85);
+      g.fillStyle = rgba(col.map(c => c + (255 - c) * d.l * .35), .1 + wave * .14 + d.l * .85);
       g.fillRect(x - s / 2, y - s / 2, s, s);
     }
-    if (P.x > -1e3) cloud(P.x, P.y, 180, col, .1); // soft light under the pointer
     if (!calm) requestAnimationFrame(draw);
   }
 
@@ -314,7 +340,7 @@ const GAMES = [
     play: 'laqatha/' },
   { id: 'dablijha', how: ["واحد يسوي روم ويرسل الكود لربعه، والباقين يدخلون بالكود والمضيف يقبلهم. لين 8 لاعبين، وكل واحد يحتاج مايك.", "المضيف يختار مشهد (كل مشهد مكتوب عليه كم لاعب يبي): كرتون ديزني وبيكسار بالمصري، أو أفلام أجنبية بالإنجليزي، أو أي مقطع يوتيوب على كيفه.", "كل واحد ياخذ شخصية. اسمع المشهد الأصلي أول، بعدين سجّل كلام شخصيتك والمشهد شغال بدون صوت، والكلام مكتوب تحت المقطع ويمشي معه.", "لما الكل يخلّص، المضيف يضغط «شغّل للكل» وتتفرجون المشهد سوا بأصواتكم، وفيه أزرار ضحك وتفاعل.", "بعد كل مشهد الأدوار تتبدّل، فالكل ياخذ دوره.", "عجبكم المشهد؟ اضغط «احفظ الفيديو بأصواتنا» واختار «هذا التبويب»، وينحفظ عندك فيديو بأصواتكم تنشره لربعك."],
     name: 'دبلجها!', accent: '#ff4d5e',
-    tags: ['دبلجة', 'أونلاين مع ربعك', '72 مشهد'],
+    tags: ['دبلجة', 'أونلاين مع ربعك', '103 مشهد'],
     tagline: 'مشاهد أفلام بدون صوت.. وانتوا تعطونها الصوت',
     about: 'اختاروا مشهد من كرتون ديزني وبيكسار بالمصري أو أفلام أجنبية، كل واحد يسجّل صوت شخصيته، وبعدين تتفرجون المشهد سوا بأصواتكم. المشاهد تشتغل من يوتيوب وحقوقها لأصحابها.',
     play: 'dablijha/' },
