@@ -102,3 +102,6 @@
 .castrow.drop{border:2px dashed transparent;cursor:pointer}
 .castrow.drop.ready,.castrow.drop.over{border-color:var(--sun)}
 .castrow .unc{background:none;border:0;color:var(--muted);font-size:16px;cursor:pointer;padding:4px 6px}
+.scenes h4.group{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.scenes .dice{background:var(--sun);color:#1a0d10;border:0;border-radius:999px;padding:6px 16px;font:inherit;font-size:15px;font-weight:900;cursor:pointer}
+.scenes .dice:hover{filter:brightness(1.08)}

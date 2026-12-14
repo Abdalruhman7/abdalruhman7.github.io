@@ -170,10 +170,18 @@
       };
     });
     DB.scenes.groups.forEach(function (g) {
-    root.appendChild(el('h4', 'group', g.name));
+    var h = root.appendChild(el('h4', 'group', g.name));
     var box = root.appendChild(el('div', 'grid'));
+    // 🎲 a random scene of this section, among those the player-count chip shows (owner 2026-12-14)
+    var dice = h.appendChild(el('button', 'dice', '🎲 عشوائي')); dice.type = 'button';
+    dice.onclick = function () {
+      var last = st && st.scene ? st.scene.id : '', all = [].slice.call(box.querySelectorAll('.scene:not([hidden])'));
+      var pool = all.filter(function (c) { return c.dataset.id !== last; });
+      if (!pool.length) pool = all;
+      if (pool.length) pool[Math.floor(Math.random() * pool.length)].click();
+    };
     DB.scenes.list.filter(function (s) { return s.lang === g.lang; }).forEach(function (s) {
-      var c = el('button', 'scene'); c.dataset.n = s.roles.length;
+      var c = el('button', 'scene'); c.dataset.n = s.roles.length; c.dataset.id = s.id;
       c.appendChild(el('span', 'players', '👥 ' + s.roles.length + ' لاعبين'));
       var img = el('img'); img.src = 'https://i.ytimg.com/vi/' + s.yt + '/mqdefault.jpg'; img.alt = ''; img.loading = 'lazy';
       c.appendChild(img);

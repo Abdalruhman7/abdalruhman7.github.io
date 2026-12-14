@@ -1,7 +1,7 @@
 // دبلجها! scene library. Every clip plays from YouTube's own player (embedding allowed, checked 2026-12-13 with YouTube
 // oEmbed); nothing is downloaded or stored. a/b = the part used, in seconds (90 s max). The rights line shows on the video
 // corner the whole time. Two sections (owner's order 2026-12-13): Disney/Pixar cartoons in the Egyptian Arabic dub, and
-// foreign live-action films in English (official Movieclips uploads). Roles = the speaking characters, main ones first.
+// foreign live-action films and sitcoms in English (official Movieclips / show-channel uploads; 2026-12-14 sitcoms added). Roles = the speaking characters, main ones first.
 // Add a scene: an embeddable video id, a/b around the talking, the characters.
 (function (root) {
   var DP = 'Disney/Pixar', D = 'Disney';
@@ -12,7 +12,7 @@
     { id: "ts-fly", yt: "dANkEmG697Y", a: 0, b: 41.3, title: "ده بلاستيك!", film: "Toy Story", year: 1995, credit: DP, roles: ["وودي", "باز يطير", "ركس"] },
     { id: "ts-astro", yt: "DFlmrlqj1WA", a: 0, b: 45.9, title: "فاكر نفسه رائد فضاء!", film: "Toy Story", year: 1995, credit: DP, roles: ["وودي", "باز يطير"] },
     { id: "ts-toy", yt: "uZwP0_L8SKI", a: 0, b: 77.6, title: "كله بسببك!", film: "Toy Story", year: 1995, credit: DP, roles: ["وودي", "باز يطير"] },
-    { id: "ts1-p1b", yt: "88RVELVouDM", a: 157.9, b: 248.1, title: "كله سامعني؟", film: "Toy Story", year: 1995, credit: DP, roles: ["وودي", "مستر بطاطس", "هام"] },
+    { id: "ts1-p1b", yt: "88RVELVouDM", a: 157.9, b: 247.9, title: "كله سامعني؟", film: "Toy Story", year: 1995, credit: DP, roles: ["وودي", "مستر بطاطس", "هام"] },
     { id: "ts1-p2a", yt: "rLbNhMwkbyE", a: 0.6, b: 35.5, title: "الحالة جيم!", film: "Toy Story", year: 1995, credit: DP, roles: ["وودي", "الجندي", "هام"] },
     { id: 'toy2-buzz', yt: 'bcpFJAzvNe4', a: 0, b: 90, title: 'مين باز الحقيقي؟', film: 'Toy Story 2', year: 1999, credit: DP, roles: ['وودي', 'باز', 'باز التاني'] },
     { id: 'toy2-jessie', yt: 'fnoZGJ5vujk', a: 0, b: 56, title: 'وودي ضد جيسي', film: 'Toy Story 2', year: 1999, credit: DP, roles: ['وودي', 'جيسي'] },
@@ -36,7 +36,7 @@
     { id: "mi-p7a", yt: "1ZzkovauGas", a: 2.5, b: 68.9, title: "معالق الشوربة", film: "Monsters, Inc.", year: 2001, credit: DP, roles: ["مارد", "شلبي"] },
     { id: "mi-p7b", yt: "1ZzkovauGas", a: 214, b: 295.2, title: "بنت أختي يا فندم", film: "Monsters, Inc.", year: 2001, credit: DP, roles: ["مارد", "المدير", "شلبي"] },
     { id: "mi-p8b", yt: "sRS3SrHtNHk", a: 257.5, b: 295.5, title: "معايا شفرة الباب", film: "Monsters, Inc.", year: 2001, credit: DP, roles: ["مارد", "شلبي"] },
-    { id: "mi-p9a", yt: "mHUKKbwfL5M", a: 44.5, b: 135.5, title: "وإلا علينا العوض", film: "Monsters, Inc.", year: 2001, credit: DP, roles: ["مارد", "شلبي"] },
+    { id: "mi-p9a", yt: "mHUKKbwfL5M", a: 44.5, b: 134.5, title: "وإلا علينا العوض", film: "Monsters, Inc.", year: 2001, credit: DP, roles: ["مارد", "شلبي"] },
     { id: "mi-roz", yt: "Ma5B9Iwdg1k", a: 0, b: 25.9, title: "حاطك في دماغي", film: "Monsters, Inc.", year: 2001, credit: DP, roles: ["روز", "مارد"] },
     { id: 'mu-best', yt: 'ShJEPcuTq_8', a: 0, b: 90, title: 'مارد وشلبي في الجامعة', film: 'Monsters University', year: 2013, credit: DP, roles: ['مارد', 'شلبي'] },
     { id: 'cars-doc', yt: 'DEf_LEtr_18', a: 0, b: 90, title: 'مهارات دوك', film: 'Cars', year: 2006, credit: DP, roles: ['برق بنزين', 'دوك'] },
@@ -47,7 +47,7 @@
     { id: 'lion-scar', yt: 'ffC9VmwKAsA', a: 0, b: 90, title: 'سكار وموفاسا', film: 'The Lion King', year: 1994, credit: D, roles: ['سكار', 'موفاسا', 'زازو'] },
     { id: 'lion-rafiki', yt: 'kSQ-0JWIh6I', a: 38, b: 128, title: 'أبوك عايش جواك', film: 'The Lion King', year: 1994, credit: D, roles: ['رفيقي', 'سمبا'] },
     { id: 'lion-timon', yt: 'PrjM8FMgkLo', a: 0, b: 90, title: 'تيمون وبومبا', film: 'The Lion King', year: 1994, credit: D, roles: ['تيمون', 'بومبا', 'سمبا'] },
-    { id: "lk-save", yt: "pSWaOs7trG0", a: 84.2, b: 174.6, title: "ارمي الماضي ورا ضهرك", film: "The Lion King", year: 1994, credit: D, roles: ["تيمون", "بومبا", "سمبا"] },
+    { id: "lk-save", yt: "pSWaOs7trG0", a: 84.2, b: 174.2, title: "ارمي الماضي ورا ضهرك", film: "The Lion King", year: 1994, credit: D, roles: ["تيمون", "بومبا", "سمبا"] },
     { id: 'nemo-meet', yt: 'Au1FgQH7HyM', a: 0, b: 90, title: 'مرهف يقابل ضوري', film: 'Finding Nemo', year: 2003, credit: DP, roles: ['مرهف', 'ضوري'] },
     { id: 'nemo-whale', yt: 'Cl_ArLd_2eM', a: 0, b: 90, title: 'ضوري بتكلم الحوت', film: 'Finding Nemo', year: 2003, credit: DP, roles: ['ضوري', 'مرهف'] },
     { id: 'nemo-pelican', yt: 'GsPU0dljiPc', a: 0, b: 90, title: 'البجعة وضوري', film: 'Finding Nemo', year: 2003, credit: DP, roles: ['مرهف', 'ضوري', 'البجعة'] },
@@ -71,7 +71,37 @@
     { id: 'bolt-pigeons', yt: 'xlMqt7Fom_8', a: 0, b: 38, title: 'الحمام الصعيدي', film: 'Bolt', year: 2008, credit: D, roles: ['الحمامة الأولى', 'الحمامة التانية', 'بولت'] },
     { id: 'zoo-sloth', yt: 'I68WyPYcQIo', a: 42.5, b: 86.2, title: 'فلاش الكسلان', film: 'Zootopia', year: 2016, credit: D, roles: ['جودي', 'نيك', 'فلاش'] },
     { id: 'bh6-baymax', yt: 'GoyKVL4Yr4U', a: 12.8, b: 61.5, title: 'أنا اسمي بيماكس', film: 'Big Hero 6', year: 2014, credit: D, roles: ['هيرو', 'بيماكس', 'تاداشي'] },
-    { id: "bh6-lab", yt: "e_TFzjU7rTw", a: 130, b: 183.1, title: "فريد التميمة", film: "Big Hero 6", year: 2014, credit: D, roles: ["فريد", "واسابي", "هيرو"] }
+    { id: "bh6-lab", yt: "e_TFzjU7rTw", a: 130, b: 183.1, title: "فريد التميمة", film: "Big Hero 6", year: 2014, credit: D, roles: ["فريد", "واسابي", "هيرو"] },
+    { id: "aladdin-cave", yt: "qiU6XgSY-Rk", a: 5.7, b: 87.5, title: "المصباح بتاعي!", film: "Aladdin", year: 1992, credit: D, roles: ["جعفر", "الحرامي", "ياجو"] },
+    { id: "bh6-discover", yt: "bMUr7pRfkuw", a: 42.6, b: 120.7, title: "التشخيص: بلوغ!", film: "Big Hero 6", year: 2014, credit: D, roles: ["بيماكس", "هيرو"] },
+    { id: "red-notreal", yt: "uKjEurrgsEI", a: 0, b: 59.8, title: "عندك سخونية؟!", film: "Turning Red", year: 2022, credit: DP, roles: ["مينج", "مي"] },
+    { id: "tp-costa", yt: "xkWikGkEL6I", a: 104.7, b: 190, title: "عطفة النشالين!", film: "Timon & Pumbaa", year: 1995, credit: D, roles: ["تيمون", "بومبا", "كونت"] },
+    { id: "tp-ep8-2", yt: "zZ178Uddv3M", a: 51.9, b: 137.3, title: "ما بنروحش في الكازوزة!", film: "Timon & Pumbaa", year: 1995, credit: D, roles: ["تيمون", "بومبا"] },
+    { id: "tp-s1e1-2", yt: "R-sltnZh31Y", a: 168.5, b: 248.5, title: "شيل البرنيطة العبيطة!", film: "Timon & Pumbaa", year: 1995, credit: D, roles: ["تيمون", "بومبا"] },
+    { id: "aladdin-trick", yt: "Ee1CDepf4F0", a: 21.2, b: 110.2, title: "اتغزلي فيّا أكتر!", film: "Aladdin", year: 1992, credit: D, roles: ["جعفر", "ياسمين", "الجني"] },
+    { id: "ducks-genie", yt: "6mMCtV95wH4", a: 63.5, b: 153.2, title: "عايز كنز علي بابا!", film: "DuckTales the Movie: Treasure of the Lost Lamp", year: 1990, credit: D, roles: ["عم دهب", "جيني", "الولاد"] },
+    { id: "mi-scarer", yt: "j1kVseI5eqs", a: 8.8, b: 98.7, title: "أنا طالع في الإعلان!", film: "Monsters, Inc.", year: 2001, credit: DP, roles: ["مارد", "شلبي", "المذيع"] },
+    { id: "ralph2-princess", yt: "OnoTbhR_ATg", a: 0, b: 67.7, title: "دي طلعت أميرة!", film: "Ralph Breaks the Internet", year: 2018, credit: D, roles: ["فانيليانا", "الأميرة الأولى", "الأميرة التانية", "الأميرة التالتة", "الأميرة الرابعة"] },
+    { id: "tp-ep1", yt: "GWgejdHqiiE", a: 54.1, b: 135.6, title: "لونك أخضر!", film: "Timon & Pumbaa", year: 1995, credit: D, roles: ["تيمون", "بومبا"] },
+    { id: "tp-ep16", yt: "XpqQG8gfyxk", a: 507.7, b: 597.7, title: "هنبقى كفتة للقرش!", film: "Timon & Pumbaa", year: 1995, credit: D, roles: ["تيمون", "بومبا"] },
+    { id: "tp-ep8", yt: "zZ178Uddv3M", a: 196.3, b: 286.3, title: "نلبس طاقية الإخفا؟", film: "Timon & Pumbaa", year: 1995, credit: D, roles: ["تيمون", "بومبا"] },
+    { id: "tp-s1e1", yt: "R-sltnZh31Y", a: 253.8, b: 343.8, title: "عايز مليون سمكة!", film: "Timon & Pumbaa", year: 1995, credit: D, roles: ["تيمون", "بومبا", "الزعيم"] },
+    { id: "fp---RQYX3bQ_k-2", yt: "--RQYX3bQ_k", a: 125, b: 215, title: "حتى أنا ما أهمكش؟!", film: "Monsters, Inc.", year: 2001, credit: DP, roles: ["مارد", "شلبي", "اليتي"] },
+    { id: "fp-1ZzkovauGas", yt: "1ZzkovauGas", a: 127.8, b: 213.4, title: "نرجّعها مكانها؟", film: "Monsters, Inc.", year: 2001, credit: DP, roles: ["مارد", "شلبي"] },
+    { id: "fp-__t_T004jA0-2", yt: "__t_T004jA0", a: 104.6, b: 194.6, title: "سبت الباب مفتوح!", film: "Monsters, Inc.", year: 2001, credit: DP, roles: ["المدرّبة", "المدير", "فتحي"] },
+    { id: "fp-ttuOqPf7SJA-2", yt: "ttuOqPf7SJA", a: 79, b: 167.9, title: "اقطع الكلام وكُل الزبالة!", film: "Ratatouille", year: 2007, credit: DP, roles: ["ريمي", "أبو ريمي"] },
+    { id: "fp---RQYX3bQ_k", yt: "--RQYX3bQ_k", a: 34.8, b: 124.8, title: "حليب البقر القطبي!", film: "Monsters, Inc.", year: 2001, credit: DP, roles: ["رجل التلج", "مارد", "شلبي"] },
+    { id: "fp-ErK3TjnpiBs-2", yt: "ErK3TjnpiBs", a: 0, b: 83.6, title: "طعمه زي البرق!", film: "Ratatouille", year: 2007, credit: DP, roles: ["ريمي", "إميل"] },
+    { id: "fp-hOSb92vOf5U", yt: "hOSb92vOf5U", a: 232.7, b: 290.9, title: "فين شريط اللحام؟", film: "Toy Story", year: 1995, credit: DP, roles: ["وودي", "باز يطير", "بو بيب"] },
+    { id: "fp-mHUKKbwfL5M-2", yt: "mHUKKbwfL5M", a: 0, b: 40.5, title: "مين بوو ده؟", film: "Monsters, Inc.", year: 2001, credit: DP, roles: ["مارد", "شلبي"] },
+    { id: "fp-88RVELVouDM-2", yt: "88RVELVouDM", a: 250.5, b: 295, title: "حد جايب ديناصور؟", film: "Toy Story", year: 1995, credit: DP, roles: ["وودي", "هام", "ركس", "مستر بطاطس"] },
+    { id: "fp-ErK3TjnpiBs", yt: "ErK3TjnpiBs", a: 82.6, b: 172.6, title: "انت بتقرا؟!", film: "Ratatouille", year: 2007, credit: DP, roles: ["ريمي", "إميل", "جوستو", "المذيع"] },
+    { id: "fp-UqVzhKEliJs-2", yt: "UqVzhKEliJs", a: 49.8, b: 136.2, title: "انت اترعبت؟", film: "Toy Story", year: 1995, credit: DP, roles: ["وودي", "سلينكي", "ركس", "بو بيب"] },
+    { id: "fp-WsUh0I0Aye0", yt: "WsUh0I0Aye0", a: 50.1, b: 138, title: "فوانيس لزق!", film: "Cars", year: 2006, credit: DP, roles: ["برق بنزين", "ماك", "الأخ الكبير", "الأخ الصغير", "فريد"] },
+    { id: "fp-iphBR0MWlik", yt: "iphBR0MWlik", a: 79, b: 167.9, title: "احنا حرامية يا بابا!", film: "Ratatouille", year: 2007, credit: DP, roles: ["ريمي", "أبو ريمي"] },
+    { id: "fp-mHUKKbwfL5M", yt: "mHUKKbwfL5M", a: 164.8, b: 249.4, title: "أغش؟ أغش؟!", film: "Monsters, Inc.", year: 2001, credit: DP, roles: ["مارد", "رندل", "المعجب"] },
+    { id: "fp-sRS3SrHtNHk", yt: "sRS3SrHtNHk", a: 92.5, b: 174.9, title: "غيرتي تسريحة شعرك؟", film: "Monsters, Inc.", year: 2001, credit: DP, roles: ["مارد", "روز", "شلبي"] },
+    { id: "fp-ykZseTbTdoE-2", yt: "ykZseTbTdoE", a: 0, b: 61.9, title: "ابحث مع الشرطة!", film: "Monsters, Inc.", year: 2001, credit: DP, roles: ["مارد", "شلبي", "مذيع الإعلان"] }
   ];
   var EN = [ // أفلام أجنبية بالإنجليزي
     { id: 'rush', yt: '0Rl9Cxc7uZA', a: 8, b: 82, title: 'تفهم كلامي؟', film: 'Rush Hour', year: 1998, credit: 'New Line Cinema', roles: ['كارتر', 'لي'] },
@@ -110,13 +140,25 @@
     { id: 'doubt-flash', yt: 'tGxxl7LOe_4', a: 3, b: 93, title: 'هبّة حرارة', film: 'Mrs. Doubtfire', year: 1993, credit: '20th Century Fox', roles: ['مسز داوتفاير', 'ستو', 'ميراندا'] },
     { id: 'goonies-chunk', yt: 'ROhFRFmHexM', a: 0, b: 72.6, title: 'تشنك يعترف بكل شي', film: 'The Goonies', year: 1985, credit: 'Warner Bros.', roles: ['تشنك', 'ماما فراتيلي', 'فرانسيس', 'جيك'] },
     { id: 'dozen-dinner', yt: '1ZVwo_elP7Y', a: 5.5, b: 53, title: 'عشاء 12 ولد', film: 'Cheaper by the Dozen', year: 2003, credit: '20th Century Fox', roles: ['الأب', 'الأم', 'جيك', 'جيسيكا'] },
-    { id: 'spykids-story', yt: 'AHHH770W4Wk', a: 0, b: 63, title: 'الزواج مهمة سرية', film: 'Spy Kids', year: 2001, credit: 'Dimension Films', roles: ['الأم', 'كارمن', 'جوني'] }
+    { id: 'spykids-story', yt: 'AHHH770W4Wk', a: 0, b: 63, title: 'الزواج مهمة سرية', film: 'Spy Kids', year: 2001, credit: 'Dimension Films', roles: ['الأم', 'كارمن', 'جوني'] },
+    { id: "b99-endgame", yt: "3j21dh9bxjI", a: 39.8, b: 129.8, title: "جيك يشرح الخطة كاملة", film: "Brooklyn Nine-Nine", year: 2013, credit: "Universal Television", roles: ["جيك", "هولت"] },
+    { id: "b99-hr", yt: "QfK-M-BSbHw", a: 159.5, b: 248.4, title: "دورة حل الخلافات", film: "Brooklyn Nine-Nine", year: 2013, credit: "Universal Television", roles: ["جيك", "إيمي", "براد", "سكَلي", "هيتشكوك", "هولت"] },
+    { id: "friends-pivot", yt: "UJHa8Bjjy1k", a: 36, b: 126, title: "الكنبة ما تطلع الدرج", film: "Friends", year: 1999, credit: "Warner Bros. Television", roles: ["روس", "رايتشل", "تشاندلر", "البائع"] },
+    { id: "office-dinner", yt: "af0GMFIlb4Q", a: 88.2, b: 178.2, title: "عشاء ما ينتهي", film: "The Office", year: 2008, credit: "Universal Television", roles: ["مايكل", "جيم", "جان", "بام", "آندي"] },
+    { id: "office-house", yt: "wFv3SQ0YTv0", a: 0.6, b: 90.6, title: "جولة في بيت مايكل وجان", film: "The Office", year: 2008, credit: "Universal Television", roles: ["مايكل", "جان", "جيم", "بام"] },
+    { id: "parks-hair", yt: "62oDCqb8XWU", a: 0.2, b: 90.2, title: "رون يدوّر حلاق", film: "Parks and Recreation", year: 2009, credit: "Universal Television", roles: ["رون", "الكاوبوي الروحاني", "آندي", "ليزلي"] },
+    { id: "b99-heist", yt: "Nb7WLJrW_PU", a: 139, b: 229, title: "هولت يكشف السرقة", film: "Brooklyn Nine-Nine", year: 2014, credit: "Universal Television", roles: ["هولت", "جيك", "بويل"] },
+    { id: "friends-gift", yt: "221F55VPp2M", a: 38.5, b: 128.5, title: "هدية جوي الفاشلة", film: "Friends", year: 1997, credit: "Warner Bros. Television", roles: ["جوي", "تشاندلر", "مونيكا"] },
+    { id: "friends-sandwich", yt: "Q4_H-HknXQc", a: 186.8, b: 276.8, title: "مين أكل سندويشتي؟", film: "Friends", year: 1998, credit: "Warner Bros. Television", roles: ["روس", "المدير"] },
+    { id: "office-cpr", yt: "8SbpT_6vjCc", a: 0, b: 89.4, title: "مايكل يتعلم الإسعاف", film: "The Office", year: 2009, credit: "Universal Television", roles: ["مايكل", "المدرّبة", "كيفن", "دوايت"] },
+    { id: "parks-budget", yt: "abhlj4Pfftc", a: 40.4, b: 130.4, title: "قطار المساج والميزانية", film: "Parks and Recreation", year: 2010, credit: "Universal Television", roles: ["رون", "بن", "كريس"] },
+    { id: "seinfeld-tab", yt: "5AARjANyhgk", a: 13.3, b: 103.3, title: "كرامر يفتح حساب بالثلاجة", film: "Seinfeld", year: 1996, credit: "Sony Pictures Television", roles: ["كرامر", "جيري"] }
   ];
   AR.forEach(function (s) { s.lang = 'ar'; });
   EN.forEach(function (s) { s.lang = 'en'; });
   var S = AR.concat(EN), byId = {};
   S.forEach(function (s) { byId[s.id] = s; });
   (root.DB || (root.DB = {})).scenes = { list: S, byId: byId,
-    groups: [{ lang: 'ar', name: '🎨 كرتون بالمصري' }, { lang: 'en', name: '🎬 أفلام أجنبية (إنجليزي)' }] };
+    groups: [{ lang: 'ar', name: '🎨 كرتون بالمصري' }, { lang: 'en', name: '🎬 أفلام ومسلسلات أجنبية (إنجليزي)' }] };
   if (typeof module !== 'undefined') module.exports = root.DB.scenes;
 })(typeof window !== 'undefined' ? window : globalThis);
