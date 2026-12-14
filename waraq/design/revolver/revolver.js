@@ -21,6 +21,7 @@
   var R = DW.revolver = DW.revolver || {};
   var me = document.currentScript && document.currentScript.src;
   R.BASE = R.BASE || (me ? me.replace(/[^\/]*$/, '') : 'design/revolver/');
+  var VQ = me && me.indexOf('?') > 0 ? me.slice(me.indexOf('?')) : '';   // the page's ?v= also refreshes the model file after an update
   var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
   function reduced() { return !!(RM && RM.matches); }
 
@@ -47,7 +48,7 @@
       if (!ok || !window.THREE) return false;
       if (!R.useModel || window.DW_REVOLVER_MODEL) return true;
       return (THREE.GLTFLoader ? Promise.resolve(true) : script(R.BASE + 'GLTFLoader.classic.js'))
-        .then(function () { return script(R.BASE + 'revolver-model.js'); }).then(function () { return true; });
+        .then(function () { return script(R.BASE + 'revolver-model.js' + VQ); }).then(function () { return true; });
     }));
   };
   // CC BY 4.0 credit for the «عن اللعبة» screen
@@ -422,7 +423,7 @@
     lugZ.sort(function (a, b) { return a - b; });
     var hinge = pivot(barrel, new THREE.Vector3(cc.x, bb0.min.y + (bb0.max.y - bb0.min.y) * R.HINGE[1], lugZ.length ? lugZ[lugZ.length >> 1] : cb.max.z));
     var cyl = pivot(cylP, new THREE.Vector3(cc.x, cc.y, cc.z)); root.updateMatrixWorld(true); hinge.attach(cyl);
-    var hammer = pivot(hamP, new THREE.Vector3(hb.getCenter(v).x, hb.min.y - (hb.max.y - hb.min.y) * .3, hb.min.z + (hb.max.z - hb.min.z) * .7));   // the pivot sits low in the frame, under the spur
+    var hammer = pivot(hamP, new THREE.Vector3(hb.getCenter(v).x, hb.min.y + (hb.max.y - hb.min.y) * R.HPIV[0], hb.min.z + (hb.max.z - hb.min.z) * R.HPIV[1]));   // spur + body turn together on a pin low in the body
     var trigger = pivot(trgP, new THREE.Vector3(tb.getCenter(v).x, tb.max.y - (tb.max.y - tb.min.y) * .06, (tb.min.z + tb.max.z) / 2));
     // one round (the model has none): brass case, rim, lead nose, sized to the cylinder, in the top chamber
     var D = cb.max.y - cb.min.y, Lc = cb.max.z - cb.min.z, rr = D * .1, round = new THREE.Group();
@@ -446,7 +447,7 @@
       setCrane: function (k) { hinge.rotation.x = R.BREAK * k; },
       setRound: function (k) { round.position.z = -Lc * 1.6 * (1 - k); } };
   }
-  R.HAMMER = -.75; R.TRIGGER = -.9; R.BREAK = 1.05; R.HINGE = [0, .1];     // signs and gains for the licensed model's hammer / trigger / top-break hinge
+  R.HAMMER = -.75; R.TRIGGER = -.9; R.BREAK = 1.05; R.HINGE = [0, .1]; R.HPIV = [.15, .7];     // signs and gains for the licensed model's hammer / trigger / top-break hinge
 
 
   /* ---------------- the single GL context ---------------- */
