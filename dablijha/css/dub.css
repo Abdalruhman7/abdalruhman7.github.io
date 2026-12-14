@@ -95,3 +95,10 @@
 .script p{margin:0 0 6px;line-height:1.45;color:var(--muted);font-size:16px;transition:color .2s,font-size .2s}
 .script p.past{opacity:.55}
 .script p.cur{color:var(--sun);font-size:21px;font-weight:900}
+/* host casting: drag a name onto a character (owner 2026-12-14) */
+.castchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.castchips button{background:var(--ink2);color:var(--cream);border:2px solid var(--line);border-radius:999px;padding:5px 12px;font:inherit;font-weight:800;cursor:grab;touch-action:manipulation}
+.castchips button.on{background:var(--sun);color:#1a0d10;border-color:var(--sun)}
+.castrow.drop{border:2px dashed transparent;cursor:pointer}
+.castrow.drop.ready,.castrow.drop.over{border-color:var(--sun)}
+.castrow .unc{background:none;border:0;color:var(--muted);font-size:16px;cursor:pointer;padding:4px 6px}

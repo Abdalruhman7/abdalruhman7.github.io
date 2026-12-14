@@ -4,7 +4,9 @@
 // stops waiting) everyone watches it together with the recorded voices.
 // Moves (seat 0 = the host): { t:'scene', s } host in pick/watch · { t:'done', r, o } cast player, o = when the recording
 // started, in seconds after the clip start · { t:'skip', r } host in record · { t:'play', r } host in watch · { t:'pick', r } host in record or watch
-// · { t:'end' } host: back to the lobby so room.start() seats players who joined later.
+// · { t:'cast', r, k, p } host in record: character k is voiced by seat p (-1 = nobody); a seat that had another
+// character swaps with the old voice, and both record again · { t:'end' } host: back to the lobby so room.start() seats
+// players who joined later.
 (function (root) {
   var DW = root.DW, DB = root.DB;
   var MAX_LEN = 90, MAX_ROLES = 6, NAME = 16, TITLE = 40;
@@ -42,6 +44,7 @@
     if (m.t === 'skip') return host && now && s.phase === 'record';
     if (m.t === 'play') return host && now && s.phase === 'watch';
     if (m.t === 'pick') return host && now && (s.phase === 'record' || s.phase === 'watch'); // didn't like the scene: back to the list
+    if (m.t === 'cast') return host && now && s.phase === 'record' && int(m.k, 0, s.scene.roles.length - 1) && int(m.p, -1, s.n - 1) && s.cast[m.p] !== m.k;
     if (m.t === 'end') return host && s.phase !== 'over';
     return false;
   }
@@ -61,6 +64,12 @@
     }
     if (m.t === 'skip') { s.phase = 'watch'; return [{ type: 'ready' }]; }
     if (m.t === 'play') { s.plays++; return [{ type: 'play', n: s.plays }]; }
+    if (m.t === 'cast') {
+      var old = s.cast.indexOf(m.k), mine = m.p >= 0 ? s.cast[m.p] : -1;
+      if (old >= 0) { s.cast[old] = mine; s.done[old] = false; s.offs[old] = null; } // the old voice takes the new one's part
+      if (m.p >= 0) { s.cast[m.p] = m.k; s.done[m.p] = false; s.offs[m.p] = null; }
+      return [{ type: 'cast', k: m.k, seat: m.p, from: old }];
+    }
     if (m.t === 'end') { s.phase = 'over'; return [{ type: 'over' }]; }
     s.phase = 'pick'; return [{ type: 'pick' }]; // 'pick'
   }

@@ -16,6 +16,7 @@
   var room = null, lobby = null, st = null, gid = -1;
   var voices = {};   // blob name -> 'mime,base64' (everything heard this session)
   var take = null;   // my recording of this round { data, off, key }
+  var pickSeat = -1; // host casting on a phone: the player tapped, waiting for a character
   var ui = 'idle';   // studio: idle | preview | count | rec | review | send | watching
   var media = null, bufs = null, bufKey = '', lastPlay = 0, roundKey = '', watchT = 0;
 
@@ -227,6 +228,10 @@
     if (s.phase === 'record') { banner(s.scene.title, role >= 0 ? 'دورك: ' + s.scene.roles[role] : 'تتفرج هالمرة'); LQ.sfx('round'); }
   }
   function react(e, s) {
+    if (e.type === 'cast' && (e.seat === mySeat() || e.from === mySeat())) { // the host changed my part: an old take no longer fits
+      stopMedia(); take = null; ui = 'idle'; var r = s.cast[mySeat()];
+      banner('المضيف غيّر دورك', r >= 0 ? 'دورك: ' + s.scene.roles[r] : 'تتفرج هالمرة'); LQ.sfx('flip');
+    }
     if (e.type === 'done' && e.seat !== mySeat()) { toast(nameOf(e.seat) + ' خلّص ✓'); LQ.sfx('got'); }
     if (e.type === 'ready') { banner('الكل خلّص!', 'يلا نتفرج'); LQ.sfx('reveal'); }
     if (e.type === 'pick' || e.type === 'scene') LQ.sfx('flip');
@@ -241,14 +246,33 @@
   function drawStudio() {
     var s = st; if (!s || !s.scene || s.phase === 'pick') return;
     var me = mySeat(), role = me >= 0 ? s.cast[me] : -1, host = isHost();
-    // who plays whom
+    // who plays whom; while recording the host picks the voices: drag a player onto a character, or tap one then the other
     var list = $('#castList'); list.textContent = '';
+    var casting = host && s.phase === 'record';
+    function cast(k, p) { pickSeat = -1; if (p !== s.cast.indexOf(k) || p < 0) room.sendMove({ t: 'cast', r: s.round, k: k, p: p }); drawStudio(); }
+    if (casting) {
+      var chips = list.appendChild(el('div', 'castchips'));
+      for (var i = 0; i < s.n; i++) (function (i) {
+        var c = chips.appendChild(el('button', pickSeat === i ? 'on' : '', nameOf(i)));
+        c.draggable = true;
+        c.ondragstart = function (e) { e.dataTransfer.setData('text/plain', String(i)); };
+        c.onclick = function () { pickSeat = pickSeat === i ? -1 : i; drawStudio(); };
+      })(i);
+      list.appendChild(el('p', 'hint', pickSeat >= 0 ? 'الحين اضغط الشخصية اللي يمثلها ' + nameOf(pickSeat) : 'اختار مين يمثل: اسحب اسم على الشخصية، أو اضغط الاسم وبعدين الشخصية'));
+    }
     s.scene.roles.forEach(function (r, k) {
-      var seat = s.cast.indexOf(k), row = el('div', 'castrow' + (seat === me && seat >= 0 ? ' me' : ''));
+      var seat = s.cast.indexOf(k), row = el('div', 'castrow' + (seat === me && seat >= 0 ? ' me' : '') + (casting ? ' drop' + (pickSeat >= 0 ? ' ready' : '') : ''));
+      if (casting) {
+        row.ondragover = function (e) { e.preventDefault(); row.classList.add('over'); };
+        row.ondragleave = function () { row.classList.remove('over'); };
+        row.ondrop = function (e) { e.preventDefault(); var p = parseInt(e.dataTransfer.getData('text/plain'), 10); if (p >= 0) cast(k, p); };
+        row.onclick = function () { if (pickSeat >= 0) cast(k, pickSeat); };
+      }
       row.appendChild(seat >= 0 ? avatar(nameOf(seat), seat) : el('div', 'av none', '؟'));
       var t = el('div', 'who'); t.appendChild(el('b', null, r)); t.appendChild(el('span', null, seat >= 0 ? nameOf(seat) : 'بدون صوت'));
       row.appendChild(t);
       if (seat >= 0) row.appendChild(el('span', 'tick' + (s.done[seat] ? ' on' : ''), s.done[seat] ? '✓' : s.phase === 'record' ? '🎙…' : '—'));
+      if (casting && seat >= 0) { var x = row.appendChild(el('button', 'unc', '✕')); x.title = 'بدون صوت'; x.onclick = function (e) { e.stopPropagation(); cast(k, -1); }; }
       list.appendChild(row);
     });
     var watchers = s.cast.map(function (r, i) { return r < 0 ? nameOf(i) : null; }).filter(Boolean);
