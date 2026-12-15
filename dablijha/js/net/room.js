@@ -17,7 +17,7 @@
   var ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
   var MAX_MSG = 32 * 1024, MAX_MOVE = 2048, MAX_PLAYERS = 12, NAME_MAX = 24, CHAT_MAX = 200, RENAME_MAX = 16;
   var TIMING = { hb: 4000, offline: 12000, takeover: 20000, hostWait: 90000, botDelay: 700, chatGap: 1000,
-    claim: 1500, join: 20000, helloRetry: 3000, sync: 1500, connect: 5000, probe: 4000 };
+    claim: 1500, join: 20000, helloRetry: 3000, sync: 1500, connect: 12000, probe: 4000 };
   // { brokers: [url...], broker: one url that overrides the list (tests), timing, transport(opts, url), storage, bot, publicView }
   var cfg = net.config || (net.config = {});
   function brokers() { return cfg.broker ? [cfg.broker] : (cfg.brokers || BROKERS).slice(0, SLOTS); }
@@ -84,6 +84,7 @@
   var CHUNK = 16000, MAX_CHUNKS = 60;
   function attachBlobs(room, mq, B, Kr) {
     var got = {}, pre = B + '/a/';
+    room.blobs = {}; // every complete blob so far, for a page that starts listening after they arrived
     room.sendBlob = function (name, text) {
       var n = Math.ceil(text.length / CHUNK);
       if (!/^[\w.-]{1,40}$/.test(name) || !n || n > MAX_CHUNKS) return Promise.reject(new Error('too-big'));
@@ -104,7 +105,7 @@
         var g = got[m[1]] || (got[m[1]] = { n: c.n, parts: [], have: 0 });
         if (g.done || c.n !== g.n || g.parts[c.i] != null) return;
         g.parts[c.i] = c.d;
-        if (++g.have === g.n) { g.done = true; room._emit('blob', { name: m[1], data: g.parts.join('') }); g.parts = null; }
+        if (++g.have === g.n) { g.done = true; room.blobs[m[1]] = g.parts.join(''); g.parts = null; room._emit('blob', { name: m[1], data: room.blobs[m[1]] }); }
       }, function () { });
     });
     mq.subscribe(pre + '#', { qos: 1 });
@@ -548,14 +549,23 @@
       return claim(mq, slot, tries + 1);
     });
   }
-  // Try the brokers in order; the first that passes the self-test hosts the room.
-  function pickBroker(list, i) {
-    if (i >= list.length) {
-      var e = new Error('no-server'); e.ar = 'السيرفرات مشغولة، جرّب بعد شوي'; return Promise.reject(e);
-    }
-    return probe(list[i]).then(function (mq) {
-      return claim(mq, i, 0).then(function (code) { kill(mq); return { code: code, url: list[i] }; }, function (e) { kill(mq); throw e; });
-    }).then(null, function () { return pickBroker(list, i + 1); });
+  // Every broker is tried at once and the first that passes the self-test hosts the room. دبلجها 2026-12-15: one after
+  // the other with 5 s each failed every time mosquitto was down and hivemq took 5.4 s to answer.
+  function pickBroker(list) {
+    return new Promise(function (ok, fail) {
+      var left = list.length, won = false;
+      function lost() {
+        if (--left) return;
+        var e = new Error('no-server'); e.ar = 'السيرفرات مشغولة، جرّب بعد شوي'; fail(e);
+      }
+      list.forEach(function (url, i) {
+        probe(url).then(function (mq) {
+          if (won) { kill(mq); return; }
+          won = true;
+          return claim(mq, i, 0).then(function (code) { kill(mq); ok({ code: code, url: url }); }, function (e) { kill(mq); won = false; throw e; });
+        }).catch(lost);
+      });
+    });
   }
 
   function createRoom(o) {
@@ -565,7 +575,7 @@
     if (!DW.engine.games[gameId]) return Promise.reject(new Error('no-game'));
     var name = clean(o.name, NAME_MAX, true) || 'صاحب الغرفة', pair;
     net.probes = [];
-    return X.genPair().then(function (p) { pair = p; return pickBroker(brokers(), 0); }).then(function (got) {
+    return X.genPair().then(function (p) { pair = p; return pickBroker(brokers()); }).then(function (got) {
       var code = got.code;
       return X.savePair(pair).then(function (jwk) {
         var hostPid = rid(4), players = {};

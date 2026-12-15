@@ -7,7 +7,7 @@
 <title>دبلجها!</title>
 <link rel="stylesheet" href="css/fonts.css?v=1.0.0">
 <link rel="stylesheet" href="css/style.css?v=1.2.2">
-<link rel="stylesheet" href="css/dub.css?v=1.5.0">
+<link rel="stylesheet" href="css/dub.css?v=1.6.0">
 </head>
 <body>
 <div class="stage"><div class="beam a"></div><div class="beam b"></div><div class="dots"></div></div>
@@ -25,6 +25,7 @@
         <button class="btn ghost" id="join">ادخل الروم</button>
       </div>
       <button class="btn ghost" id="resume" hidden>↩ ارجع لرومك</button>
+      <button class="btn ghost toclips" hidden></button>
       <div class="err" id="homeErr" role="alert"></div>
     </div>
     <div class="how">
@@ -47,6 +48,7 @@
     <p class="notice">ارسل الكود لربعك، يدشون من «ادخل الروم». كل واحد يحتاج مايك.</p>
     <button class="btn sun" style="width:100%;margin-top:14px" id="start">يلا نبدأ</button>
     <p class="hint" id="startHint"></p>
+    <button class="btn ghost toclips" style="width:100%" hidden></button>
     <div class="err" id="lobbyErr" role="alert"></div>
   </div>
   <p style="text-align:center"><button class="leave" id="leaveLobby">اطلع من الروم</button></p>
@@ -58,6 +60,7 @@
     <div class="logo sm">دبلجها<span class="bang">!</span></div>
     <div class="code-box"><span style="color:var(--muted);font-weight:700">الكود</span><div class="code sm" id="roomCode2">-----</div></div>
   </div>
+  <p class="clipsbar"><button class="btn ghost toclips" hidden></button></p>
   <div id="pickHost">
     <h3>اختار المشهد</h3>
     <div class="scenes" id="scenes"></div>
@@ -83,6 +86,17 @@
     <h3>المضيف يختار المشهد…</h3>
   </div>
   <p style="text-align:center"><button class="leave" id="leavePick">اطلع من الروم</button></p>
+</section>
+
+<!-- THE ROOM'S CLIPS -->
+<section class="screen" id="clips">
+  <div class="top">
+    <div class="logo sm">دبلجها<span class="bang">!</span></div>
+    <button class="btn ghost" id="clipsBack">↩ رجوع</button>
+  </div>
+  <h3 id="clipsTitle">مقاطع الروم</h3>
+  <p class="notice">كل مشهد تخلصونه ينحفظ هني بأصواتكم. انحذف الفيديو من جهازك؟ نزّله من هني مرة ثانية.</p>
+  <div class="scenes"><div class="grid" id="clipList"></div></div>
 </section>
 
 <!-- STUDIO: record and watch -->
@@ -131,12 +145,13 @@
 <script src="js/core/rng.js?v=1.0.0"></script>
 <script src="js/core/engine-api.js?v=1.0.0"></script>
 <script src="js/net/crypto.js?v=1.0.0"></script>
-<script src="js/net/room.js?v=1.2.0"></script>
-<script src="js/scenes.js?v=1.5.0"></script>
-<script src="js/lines.js?v=1.5.0"></script>
-<script src="js/game.js?v=1.4.0"></script>
+<script src="js/net/room.js?v=1.6.0"></script>
+<script src="js/scenes.js?v=1.6.0"></script>
+<script src="js/lines.js?v=1.6.0"></script>
+<script src="js/game.js?v=1.6.0"></script>
+<script src="js/clips.js?v=1.6.0"></script>
 <script src="js/sfx.js?v=1.0.0"></script>
-<script src="js/dub.js?v=1.2.0"></script>
-<script src="js/app.js?v=1.5.0"></script>
+<script src="js/dub.js?v=1.6.0"></script>
+<script src="js/app.js?v=1.6.0"></script>
 </body>
 </html>

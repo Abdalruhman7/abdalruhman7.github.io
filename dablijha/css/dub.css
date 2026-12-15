@@ -105,3 +105,6 @@
 .scenes h4.group{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .scenes .dice{background:var(--sun);color:#1a0d10;border:0;border-radius:999px;padding:6px 16px;font:inherit;font-size:15px;font-weight:900;cursor:pointer}
 .scenes .dice:hover{filter:brightness(1.08)}
+/* the room's clips */
+.clipsbar{text-align:center;margin:0 0 14px}
+#clips .notice{margin:0 0 16px}

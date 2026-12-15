@@ -101,7 +101,22 @@
     { id: "fp-iphBR0MWlik", yt: "iphBR0MWlik", a: 79, b: 167.9, title: "احنا حرامية يا بابا!", film: "Ratatouille", year: 2007, credit: DP, roles: ["ريمي", "أبو ريمي"] },
     { id: "fp-mHUKKbwfL5M", yt: "mHUKKbwfL5M", a: 164.8, b: 249.4, title: "أغش؟ أغش؟!", film: "Monsters, Inc.", year: 2001, credit: DP, roles: ["مارد", "رندل", "المعجب"] },
     { id: "fp-sRS3SrHtNHk", yt: "sRS3SrHtNHk", a: 92.5, b: 174.9, title: "غيرتي تسريحة شعرك؟", film: "Monsters, Inc.", year: 2001, credit: DP, roles: ["مارد", "روز", "شلبي"] },
-    { id: "fp-ykZseTbTdoE-2", yt: "ykZseTbTdoE", a: 0, b: 61.9, title: "ابحث مع الشرطة!", film: "Monsters, Inc.", year: 2001, credit: DP, roles: ["مارد", "شلبي", "مذيع الإعلان"] }
+    { id: "fp-ykZseTbTdoE-2", yt: "ykZseTbTdoE", a: 0, b: 61.9, title: "ابحث مع الشرطة!", film: "Monsters, Inc.", year: 2001, credit: DP, roles: ["مارد", "شلبي", "مذيع الإعلان"] },
+    { id: "mad-part1-2", yt: "BN9iz8bFKkw", a: 4, b: 91.4, title: "ليست رحلة ميدانية!", film: "Madagascar", year: 2005, credit: "DreamWorks", roles: ["أليكس", "ميلمان", "غلوريا"] },
+    { id: "mad-part1", yt: "BN9iz8bFKkw", a: 155.8, b: 243.5, title: "إياك أن تكرر فعلتك!", film: "Madagascar", year: 2005, credit: "DreamWorks", roles: ["أليكس", "مارتي", "العجوز", "غلوريا", "سكيبر", "الشرطي"] },
+    { id: "mad-ship", yt: "sN6wpxmbRao", a: 27.7, b: 116.8, title: "لقد عضضت اليد!", film: "Madagascar", year: 2005, credit: "DreamWorks", roles: ["أليكس", "مارتي", "غلوريا", "ميلمان"] },
+    { id: "mad2-teetsi", yt: "GvLdZucQMb8", a: 108.9, b: 198.9, title: "رقصة الحرب، كما تشاء!", film: "Madagascar: Escape 2 Africa", year: 2008, credit: "DreamWorks", roles: ["أليكس", "ماكونغا", "زوبا", "تيتسي", "والدة أليكس"] },
+    { id: "mad3-part-2", yt: "ejLexMWvIrQ", a: 190.2, b: 263.7, title: "مونت كارلو على بعد قفزة", film: "Madagascar 3: Europe's Most Wanted", year: 2012, credit: "DreamWorks", roles: ["أليكس", "مارتي", "ميلمان", "غلوريا"] },
+    { id: "mad3-part", yt: "ejLexMWvIrQ", a: 76.5, b: 165.3, title: "نيويورك من الوحل", film: "Madagascar 3: Europe's Most Wanted", year: 2012, credit: "DreamWorks", roles: ["مارتي", "أليكس", "ميلمان", "غلوريا"] },
+    { id: "pen-private-2", yt: "QuDSisS8d_k", a: 299.2, b: 389.1, title: "هل أنتم عائلتي؟", film: "Penguins of Madagascar", year: 2014, credit: "DreamWorks", roles: ["سكيبر", "كوالسكي", "برايفت"] },
+    { id: "pen-private-3", yt: "QuDSisS8d_k", a: 176.2, b: 266.2, title: "أفاعي الطبيعة", film: "Penguins of Madagascar", year: 2014, credit: "DreamWorks", roles: ["سكيبر", "كوالسكي", "المعلّق"] },
+    { id: "pen-private", yt: "QuDSisS8d_k", a: 27.1, b: 117.1, title: "أرفض تلك الطبيعة!", film: "Penguins of Madagascar", year: 2014, credit: "DreamWorks", roles: ["سكيبر", "المعلّق", "كوالسكي", "بطريق كبير"] },
+    { id: "groove-4-2", yt: "By5_wa0qmHU", a: 0, b: 88.4, title: "اتغيرت... ما عدا الديل!", film: "Kronk's New Groove", year: 2005, credit: D, roles: ["إيزما", "كرونك"] },
+    { id: "groove-4", yt: "By5_wa0qmHU", a: 123.7, b: 213.7, title: "ساعدني أساعدك تساعدهم!", film: "Kronk's New Groove", year: 2005, credit: D, roles: ["إيزما", "كرونك"] },
+    { id: "groove-5-2", yt: "FJjAXa7PkBQ", a: 173.1, b: 251.3, title: "إكسير إيزما ده نصب!", film: "Kronk's New Groove", year: 2005, credit: D, roles: ["كرونك", "إيزما", "رودي", "العجوزة", "راجل عجوز"] },
+    { id: "groove-5", yt: "FJjAXa7PkBQ", a: 0, b: 90, title: "أشربك ولا أشمك؟", film: "Kronk's New Groove", year: 2005, credit: D, roles: ["كرونك", "رودي", "تينا", "ملاك كرونك"] },
+    { id: "mulan-8", yt: "eZArztSEgJ4", a: 38.9, b: 128.3, title: "كلهم دخلوا كلية الطب!", film: "Mulan", year: 1998, credit: D, roles: ["الجد الأكبر", "موشو", "الجدة", "الجد", "فا دينج"] },
+    { id: "pen-pigeons", yt: "1DYQWUfMKHM", a: 0, b: 89.4, title: "مجنون راكب بالون متطور!", film: "The Penguins of Madagascar", year: 2009, credit: "Nickelodeon", roles: ["سكيبر", "كوالسكي", "برايفت", "أليس"] }
   ];
   var EN = [ // أفلام أجنبية بالإنجليزي
     { id: 'rush', yt: '0Rl9Cxc7uZA', a: 8, b: 82, title: 'تفهم كلامي؟', film: 'Rush Hour', year: 1998, credit: 'New Line Cinema', roles: ['كارتر', 'لي'] },
@@ -152,13 +167,19 @@
     { id: "friends-sandwich", yt: "Q4_H-HknXQc", a: 186.8, b: 276.8, title: "مين أكل سندويشتي؟", film: "Friends", year: 1998, credit: "Warner Bros. Television", roles: ["روس", "المدير"] },
     { id: "office-cpr", yt: "8SbpT_6vjCc", a: 0, b: 89.4, title: "مايكل يتعلم الإسعاف", film: "The Office", year: 2009, credit: "Universal Television", roles: ["مايكل", "المدرّبة", "كيفن", "دوايت"] },
     { id: "parks-budget", yt: "abhlj4Pfftc", a: 40.4, b: 130.4, title: "قطار المساج والميزانية", film: "Parks and Recreation", year: 2010, credit: "Universal Television", roles: ["رون", "بن", "كريس"] },
-    { id: "seinfeld-tab", yt: "5AARjANyhgk", a: 13.3, b: 103.3, title: "كرامر يفتح حساب بالثلاجة", film: "Seinfeld", year: 1996, credit: "Sony Pictures Television", roles: ["كرامر", "جيري"] }
+    { id: "seinfeld-tab", yt: "5AARjANyhgk", a: 13.3, b: 103.3, title: "كرامر يفتح حساب بالثلاجة", film: "Seinfeld", year: 1996, credit: "Sony Pictures Television", roles: ["كرامر", "جيري"] },
+    { id: "rush1-blackanese", yt: "lq2j1ER1DHs", a: 22.9, b: 112.7, title: "أخوه من بكين!", film: "Rush Hour", year: 1998, credit: "New Line Cinema", roles: ["كارتر", "سانغ", "رجل العصابة"] },
+    { id: "rush1-clive", yt: "vhDZBUPWzKU", a: 15.7, b: 105.7, title: "قلت لك ورا المطعم!", film: "Rush Hour", year: 1998, credit: "New Line Cinema", roles: ["كارتر", "كلايف", "الشرطي"] },
+    { id: "rush1-phone", yt: "uuHjjvET7P8", a: 0, b: 86.2, title: "تبي معاهم خمسات؟", film: "Rush Hour", year: 1998, credit: "New Line Cinema", roles: ["كارتر", "الخاطف", "عميل المباحث"] },
+    { id: "rush2-karaoke", yt: "DwtJJBXVTE8", a: 142.7, b: 232.7, title: "نجم الكاريوكي المتخفي", film: "Rush Hour 2", year: 2001, credit: "New Line Cinema", roles: ["كارتر", "لي"] },
+    { id: "rush3-nun", yt: "mUerTf7dz30", a: 182.8, b: 272.8, title: "راهبة تترجم السب", film: "Rush Hour 3", year: 2007, credit: "New Line Cinema", roles: ["كارتر", "الراهبة", "لي", "القاتل"] },
+    { id: "rush3-yumi", yt: "HQkSMJFJu4g", a: 0, b: 36.8, title: "أنا يو وهو مي!", film: "Rush Hour 3", year: 2007, credit: "New Line Cinema", roles: ["كارتر", "المعلم يو", "مي"] }
   ];
-  AR.forEach(function (s) { s.lang = 'ar'; });
+  AR.forEach(function (s) { s.lang = s.credit === 'DreamWorks' ? 'fus' : 'ar'; }); // Madagascar is dubbed in Standard Arabic only: its own section
   EN.forEach(function (s) { s.lang = 'en'; });
   var S = AR.concat(EN), byId = {};
   S.forEach(function (s) { byId[s.id] = s; });
   (root.DB || (root.DB = {})).scenes = { list: S, byId: byId,
-    groups: [{ lang: 'ar', name: '🎨 كرتون بالمصري' }, { lang: 'en', name: '🎬 أفلام ومسلسلات أجنبية (إنجليزي)' }] };
+    groups: [{ lang: 'ar', name: '🎨 كرتون بالمصري' }, { lang: 'fus', name: '🐧 مدغشقر والبطاريق (بالفصحى)' }, { lang: 'en', name: '🎬 أفلام ومسلسلات أجنبية (إنجليزي)' }] };
   if (typeof module !== 'undefined') module.exports = root.DB.scenes;
 })(typeof window !== 'undefined' ? window : globalThis);

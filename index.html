@@ -196,9 +196,11 @@ output.bad{color:#ff8a7a}
 // slowly and lean away from the pointer, dots near it swell and light up, and a click sends a ring of light out.
 (() => {
   const cv = document.getElementById('field'), g = cv.getContext('2d');
-  // the clouds are soft, so they are painted on a canvas 1/8 the size and stretched up: full-size gradient fills
-  // every frame were what made the page stutter (owner 2026-12-13)
+  // the clouds are soft, so they are painted on a canvas 1/8 the size that CSS stretches up: full-size fills every frame
+  // were what made the page stutter (owner 2026-12-13; 2026-12-15 also without the stretched copy, for browsers with
+  // graphics acceleration off)
   const fog = document.createElement('canvas'), f = fog.getContext('2d'), FS = 8;
+  cv.before(fog);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const GAP = 24, REACH = 230, STEPS = 12;
   const P = { x: -1e4, y: -1e4, sx: 0, sy: 0 };
@@ -226,8 +228,12 @@ output.bad{color:#ff8a7a}
   }
 
   const buckets = Array.from({ length: STEPS }, () => []);
+  let cost = 0; // a machine that can't keep up gets the background at 15 frames a second, so clicks and scrolling stay smooth
   function draw(now) {
-    const dt = last && now ? Math.min(.05, (now - last) / 1000) : 1 / 60; last = now || 0; // same speed on 60 and 144 Hz
+    const gap = last && now ? now - last : 16;
+    if (cost > 24 && gap < 60) { requestAnimationFrame(draw); return; }
+    if (cost <= 24 && gap < 250) cost += (gap - cost) * .03;
+    const dt = last && now ? Math.min(.07, gap / 1000) : 1 / 60; last = now || 0; // same speed on 60 and 144 Hz
     t += dt;
     const k60 = dt * 60; // easing per 60 Hz frame, scaled to this frame
     col = col.map((c, k) => c + (want[k] - c) * Math.min(1, .05 * k60));
@@ -242,8 +248,6 @@ output.bad{color:#ff8a7a}
     cloud(W * (.55 + .08 * Math.sin(t * .07 + 2)) - P.sx * 30, H * (.12 + .04 * Math.sin(t * .1)) - P.sy * 20, m * .35, col, .12);
     if (P.x > -1e3) cloud(P.x, P.y, 180, col, .1); // soft light under the pointer
     g.clearRect(0, 0, W, H);
-    g.imageSmoothingEnabled = true;
-    g.drawImage(fog, 0, 0, W, H);
 
     rings = rings.filter(o => (o.r += 10 * k60) < 1000);
     // quiet dots share one colour, so they are drawn in a few batches by brightness instead of one fill each
@@ -340,7 +344,7 @@ const GAMES = [
     play: 'laqatha/' },
   { id: 'dablijha', how: ["واحد يسوي روم ويرسل الكود لربعه، والباقين يدخلون بالكود والمضيف يقبلهم. لين 8 لاعبين، وكل واحد يحتاج مايك.", "المضيف يختار مشهد (كل مشهد مكتوب عليه كم لاعب يبي): كرتون ديزني وبيكسار بالمصري، أو أفلام أجنبية بالإنجليزي، أو أي مقطع يوتيوب على كيفه.", "كل واحد ياخذ شخصية. اسمع المشهد الأصلي أول، بعدين سجّل كلام شخصيتك والمشهد شغال بدون صوت، والكلام مكتوب تحت المقطع ويمشي معه.", "لما الكل يخلّص، المضيف يضغط «شغّل للكل» وتتفرجون المشهد سوا بأصواتكم، وفيه أزرار ضحك وتفاعل.", "بعد كل مشهد الأدوار تتبدّل، فالكل ياخذ دوره.", "عجبكم المشهد؟ اضغط «احفظ الفيديو بأصواتنا» واختار «هذا التبويب»، وينحفظ عندك فيديو بأصواتكم تنشره لربعك."],
     name: 'دبلجها!', accent: '#ff4d5e',
-    tags: ['دبلجة', 'أونلاين مع ربعك', '145 مشهد'],
+    tags: ['دبلجة', 'أونلاين مع ربعك', '166 مشهد'],
     tagline: 'مشاهد أفلام بدون صوت.. وانتوا تعطونها الصوت',
     about: 'اختاروا مشهد من كرتون ديزني وبيكسار بالمصري أو أفلام أجنبية، كل واحد يسجّل صوت شخصيته، وبعدين تتفرجون المشهد سوا بأصواتكم. المشاهد تشتغل من يوتيوب وحقوقها لأصحابها.',
     play: 'dablijha/' },

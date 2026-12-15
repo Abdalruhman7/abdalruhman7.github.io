@@ -13,7 +13,7 @@
 
   function create(o) {
     var n = Math.max(1, Math.min(8, o.players | 0 || 1));
-    return { n: n, round: 0, phase: 'pick', scene: null, cast: fill(n, -1), done: fill(n, false), offs: fill(n, null), plays: 0 };
+    return { n: n, round: 0, phase: 'pick', scene: null, cast: fill(n, -1), done: fill(n, false), offs: fill(n, null), takes: fill(n, 0), plays: 0 };
   }
   function fill(n, v) { var a = []; for (var i = 0; i < n; i++) a.push(v); return a; }
   function str(x, max) { return typeof x === 'string' && x.trim().length > 0 && x.length <= max; }
@@ -54,6 +54,7 @@
       var sc = scene(m.s);
       s.round++; s.scene = sc; s.phase = 'record'; s.plays = 0;
       s.cast = castFor(s.n, sc.roles.length, s.round); s.done = fill(s.n, false); s.offs = fill(s.n, null);
+      s.takes = fill(s.n, 0); // a recast seat records again: the number keeps its new voice apart from the one already sent
       return [{ type: 'scene', round: s.round }];
     }
     if (m.t === 'done') {
@@ -65,9 +66,10 @@
     if (m.t === 'skip') { s.phase = 'watch'; return [{ type: 'ready' }]; }
     if (m.t === 'play') { s.plays++; return [{ type: 'play', n: s.plays }]; }
     if (m.t === 'cast') {
+      if (!s.takes) s.takes = fill(s.n, 0); // a room saved before 1.6
       var old = s.cast.indexOf(m.k), mine = m.p >= 0 ? s.cast[m.p] : -1;
-      if (old >= 0) { s.cast[old] = mine; s.done[old] = false; s.offs[old] = null; } // the old voice takes the new one's part
-      if (m.p >= 0) { s.cast[m.p] = m.k; s.done[m.p] = false; s.offs[m.p] = null; }
+      if (old >= 0) { s.cast[old] = mine; s.done[old] = false; s.offs[old] = null; s.takes[old]++; } // the old voice takes the new one's part
+      if (m.p >= 0) { s.cast[m.p] = m.k; s.done[m.p] = false; s.offs[m.p] = null; s.takes[m.p]++; }
       return [{ type: 'cast', k: m.k, seat: m.p, from: old }];
     }
     if (m.t === 'end') { s.phase = 'over'; return [{ type: 'over' }]; }

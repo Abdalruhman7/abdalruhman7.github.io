@@ -18,6 +18,8 @@
   var take = null;   // my recording of this round { data, off, key }
   var pickSeat = -1; // host casting on a phone: the player tapped, waiting for a character
   var ui = 'idle';   // studio: idle | preview | count | rec | review | send | watching
+  var arch = null;   // the room's clips: null | 'list' | the clip open in the studio
+  var lib = {};      // key -> clip kept on this device
   var media = null, bufs = null, bufKey = '', lastPlay = 0, roundKey = '', watchT = 0;
 
   function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
@@ -38,7 +40,7 @@
   function mySeat() { return room ? room.seat() : -1; }
   function isHost() { return !!(room && room.isHost); }
   function nameOf(seat) { var s = lobby && lobby.seats[seat]; return s && s.name || 'لاعب'; }
-  function blobName(seat) { return 'g' + gid + 'r' + st.round + 's' + seat; }
+  function blobName(seat) { return 'g' + gid + 'r' + st.round + 's' + seat + 't' + (st.takes && st.takes[seat] || 0); }
   function oops(e) { var k = e && (e.message || e.code); if (k !== 'cancelled') toast(ERR[k] || 'صار خطأ، جرّب مرة ثانية', true); }
   function stopMedia() { if (media) { var m = media; media = null; m.stop(true); } dub.stopAll(); }
 
@@ -90,20 +92,24 @@
     drawKnocks.last = seen;
   }
   function attach(r) {
-    room = r; lobby = null; st = null; gid = -1; roundKey = '';
+    room = r; lobby = null; st = null; gid = -1; roundKey = ''; arch = null; pending = {};
+    Object.keys(voices).forEach(function (k) { delete voices[k]; }); // names repeat from room to room
     $('#resume').hidden = true;
     r.on('lobby', onLobby); r.on('snapshot', onSnap); r.on('error', onErr); r.on('blob', onBlob); r.on('chat', onChat);
     if (r.isHost) { r.on('knock', drawKnocks); clearInterval(knockT); knockT = setInterval(function () { if (room === r) drawKnocks(r.knocks()); }, 3000); }
     show('lobby'); LQ.sfx('create');
     if (r.lobby) onLobby(r.lobby);
+    Object.keys(r.blobs || {}).forEach(function (k) { onBlob({ name: k, data: r.blobs[k] }); });
+    drawClipButtons();
     dub.load().catch(function () { }); // warm the player up while people join
   }
   function leave(msg) {
     stopMedia();
-    var r = room; room = null; lobby = null; st = null; clearInterval(knockT); drawKnocks([]);
+    var r = room; room = null; lobby = null; st = null; arch = null; ui = 'idle'; clearInterval(knockT); drawKnocks([]);
     if (r) r.leave();
     show('home'); $('#homeErr').textContent = msg || '';
     $('#resume').hidden = !net.savedRoom();
+    drawClipButtons();
   }
   ['#leaveLobby', '#leavePick', '#leaveStudio'].forEach(function (id) {
     $(id).onclick = function () { if (!isHost() || confirm('إذا طلعت ينسكّر الروم على الكل. متأكد؟')) leave(); };
@@ -144,7 +150,7 @@
     var newbies = l.phase === 'playing' ? l.watchers.filter(function (w) { return w.online; }).length : 0;
     $('#reseat').hidden = !host || !newbies;
     $('#reseat').textContent = 'دخّل اللاعبين الجدد (' + newbies + ')';
-    if (l.phase !== 'playing' && !$('#home').classList.contains('on')) { stopMedia(); show('lobby'); }
+    if (l.phase !== 'playing' && !$('#home').classList.contains('on') && !arch) { stopMedia(); show('lobby'); }
     if (st) drawStudio();
   }
   $('#start').onclick = function () { getMicEarly(); room.start(); };
@@ -217,23 +223,28 @@
     st = s;
     if (s.phase === 'over') { stopMedia(); return; } // host is seating newcomers: the lobby shows next
     var key = gid + ':' + s.round;
+    if (s.phase !== 'pick') arch = null; // the game goes on: leave the clips list
     if (key !== roundKey) { roundKey = key; newRound(s); }
-    if (s.phase === 'pick') { stopMedia(); ui = 'idle'; drawScenes(); $('#pickHost').hidden = !isHost(); $('#pickWait').hidden = isHost(); show('pick'); }
+    if (s.phase === 'watch') shareClip(s);
+    if (s.phase === 'pick') { if (!arch) { stopMedia(); ui = 'idle'; } drawScenes(); $('#pickHost').hidden = !isHost(); $('#pickWait').hidden = isHost(); if (!arch) show('pick'); }
     else show('studio');
     ev.forEach(function (e) { react(e, s); });
     if (s.phase === 'watch' && !watchT) { watchT = Date.now(); setTimeout(drawStudio, 15100); }
     if (s.phase === 'watch' && s.plays !== lastPlay) { lastPlay = s.plays; if (s.plays > 0) playAll(); }
-    if (s.phase !== 'pick') drawStudio();
+    if (s.phase !== 'pick' || arch) drawStudio();
   }
   function newRound(s) {
     stopMedia(); take = null; ui = 'idle'; bufs = null; bufKey = ''; lastPlay = s.plays; watchT = 0;
     $('#bar').style.transform = 'scaleX(0)';
     if (!s.scene) return;
     var me = mySeat(), role = me >= 0 ? s.cast[me] : -1;
-    $('#rNow').textContent = s.round; $('#sTitle').textContent = s.scene.title;
-    var c = s.scene.film ? '© ' + s.scene.year + ' ' + s.scene.credit + ' · ' + s.scene.film : s.scene.credit ? '© ' + s.scene.credit : '';
-    $('#credit').textContent = c; $('#credit').hidden = !c;
+    $('#rNow').textContent = s.round; titles(s.scene);
     if (s.phase === 'record') { banner(s.scene.title, role >= 0 ? 'دورك: ' + s.scene.roles[role] : 'تتفرج هالمرة'); LQ.sfx('round'); }
+  }
+  function titles(sc) {
+    $('#sTitle').textContent = sc.title;
+    var c = sc.film ? '© ' + sc.year + ' ' + sc.credit + ' · ' + sc.film : sc.credit ? '© ' + sc.credit : '';
+    $('#credit').textContent = c; $('#credit').hidden = !c;
   }
   function react(e, s) {
     if (e.type === 'cast' && (e.seat === mySeat() || e.from === mySeat())) { // the host changed my part: an old take no longer fits
@@ -244,7 +255,106 @@
     if (e.type === 'ready') { banner('الكل خلّص!', 'يلا نتفرج'); LQ.sfx('reveal'); }
     if (e.type === 'pick' || e.type === 'scene') LQ.sfx('flip');
   }
-  function onBlob(b) { voices[b.name] = b.data; if (st && st.phase === 'watch') drawStudio(); }
+  function onBlob(b) {
+    if (/^c-/.test(b.name)) { var c = DB.clips.read(b.data); if (c) { c.code = room.code; c.key = room.code + '/' + b.name; pending[c.key] = c; } }
+    else voices[b.name] = b.data;
+    keepClips();
+    if (st && st.phase === 'watch') drawStudio();
+  }
+
+  // ---------------------------------------------------------------- the room's clips
+  // The host lists every finished scene in the room (a retained blob beside the voices), so whoever is in the room or joins
+  // later gets it. Each device then keeps the clip with its voices (js/clips.js): the video can be downloaded again.
+  var pending = {}, shared = '';
+  function clipKey() { return room.code + '/c-g' + gid + 'r' + st.round; }
+  function shareClip(s) {
+    if (!isHost() || shared === clipKey()) return;
+    var who = castSeats(s).filter(function (i) { return s.done[i]; }).map(function (i) { return { n: nameOf(i), k: s.cast[i], o: s.offs[i] || 0, b: blobName(i) }; });
+    if (!who.length) return;
+    var key = shared = clipKey(), sc = s.scene;
+    var ref = sc.id === 'custom' ? { yt: sc.yt, a: sc.a, b: sc.b, title: sc.title, credit: sc.credit, roles: sc.roles } : { id: sc.id };
+    room.sendBlob(key.split('/')[1], JSON.stringify({ s: ref, t: Date.now(), who: who })).catch(function () { if (shared === key) shared = ''; });
+  }
+  function keepClips() { // a clip is kept once all its voices are here
+    Object.keys(pending).forEach(function (key) {
+      var c = pending[key], v = {};
+      if (!c.who.every(function (w) { return v[w.b] = voices[w.b]; })) return;
+      delete pending[key];
+      if (lib[key]) return;
+      lib[key] = c; drawClipButtons();
+      DB.clips.put(c, v).catch(function () { }); // no storage (private window): the list still works while the page is open
+    });
+  }
+  function shown() { // in a room: its clips; on the home screen: everything kept on this device
+    return Object.keys(lib).map(function (k) { return lib[k]; }).filter(function (c) { return !room || c.code === room.code; })
+      .sort(function (a, b) { return b.ts - a.ts; });
+  }
+  function drawClipButtons() {
+    var n = shown().length;
+    document.querySelectorAll('.toclips').forEach(function (b) { b.hidden = !n; b.textContent = (room ? '🎞 مقاطع الروم (' : '🎞 مقاطعي (') + n + ')'; });
+    if (arch === 'list') drawClips();
+  }
+  function drawClips() {
+    $('#clipsTitle').textContent = room ? 'مقاطع الروم' : 'مقاطعي';
+    var box = $('#clipList'); box.textContent = '';
+    shown().forEach(function (c) {
+      var b = box.appendChild(el('button', 'scene')), img = b.appendChild(el('img'));
+      img.src = 'https://i.ytimg.com/vi/' + c.scene.yt + '/mqdefault.jpg'; img.alt = ''; img.loading = 'lazy';
+      b.appendChild(el('b', null, c.scene.title));
+      b.appendChild(el('span', 'meta', c.who.map(function (w) { return w.n + ' (' + c.scene.roles[w.k] + ')'; }).join('، ')));
+      b.appendChild(el('span', 'meta', new Date(c.ts).toLocaleString('ar-KW', { weekday: 'long', hour: 'numeric', minute: '2-digit' }) + (room ? '' : ' · روم ' + c.code)));
+      b.onclick = function () { openClip(c); };
+    });
+  }
+  function openList() { stopMedia(); ui = 'idle'; arch = 'list'; drawClips(); show('clips'); }
+  function openClip(c) {
+    arch = c;
+    $('#rNow').textContent = '🎞'; $('#bar').style.transform = 'scaleX(0)'; titles(c.scene);
+    show('studio'); drawStudio();
+    DB.clips.file(c.key).then(function (f) { c.file = f || c.file; if (arch === c) drawStudio(); }, function () { });
+  }
+  function closeClips() {
+    stopMedia(); ui = 'idle'; arch = null;
+    if (!room) show('home'); else if (st && st.phase === 'pick' && lobby && lobby.phase === 'playing') show('pick'); else show('lobby');
+  }
+  document.querySelectorAll('.toclips').forEach(function (b) { b.onclick = openList; });
+  $('#clipsBack').onclick = closeClips;
+  DB.clips.all().then(function (a) { a.forEach(function (c) { if (!lib[c.key]) lib[c.key] = c; }); drawClipButtons(); }, function () { });
+  function clipTracks(c) { // -> Promise<[{ data, off }]>
+    var here = c.who.every(function (w) { return voices[w.b]; }) && room && c.code === room.code;
+    return (here ? Promise.resolve(voices) : DB.clips.voices(c.key)).then(function (v) { return c.who.map(function (w) { return { data: v && v[w.b], off: w.o }; }); });
+  }
+  function drawClip(c) {
+    var list = $('#castList'), acts = $('#acts'); list.textContent = ''; acts.textContent = '';
+    c.who.forEach(function (w, i) {
+      var row = list.appendChild(el('div', 'castrow')), t = el('div', 'who');
+      row.appendChild(avatar(w.n, i)); t.appendChild(el('b', null, c.scene.roles[w.k])); t.appendChild(el('span', null, w.n)); row.appendChild(t);
+    });
+    $('#you').textContent = ''; $('#you').appendChild(el('div', 'role sm', c.scene.title)); $('#reacts').hidden = true;
+    function btn(text, cls, fn) { var b = acts.appendChild(el('button', 'btn ' + cls, text)); b.onclick = fn; }
+    if (ui === 'watching') btn('⏹ وقف', 'ghost', function () { stopMedia(); ui = 'idle'; drawStudio(); });
+    else if (ui === 'saving') btn('⏹ وقف الحفظ', 'coral', function () { if (media) media.stop(); });
+    else {
+      if (c.file) btn('⬇ نزّل الفيديو من جديد', 'sun', function () { download(c.file, c.scene); });
+      btn('▶ اتفرج', c.file ? 'ghost' : 'sun', function () {
+        stopMedia(); ui = 'watching'; drawStudio();
+        clipTracks(c).then(function (tr) { return dub.voices(tr.map(function (x) { return x.data; })).then(function (b) {
+          if (ui !== 'watching' || arch !== c) return;
+          media = dub.watch(c.scene, tr.map(function (x, i) { return { buf: b[i], off: x.off }; }), { onTime: progress, onError: oops,
+            onEnd: function () { if (arch === c && ui === 'watching') { ui = 'idle'; drawStudio(); } } });
+        }); }).catch(oops);
+      });
+      if (!c.file) btn('💾 سوّ الفيديو ونزّله', 'ghost', function () { clipTracks(c).then(function (tr) { if (arch === c) saveVideo(c.scene, tr, c.key); }).catch(oops); });
+      btn('↩ رجوع', 'ghost', openList);
+    }
+    drawScript(0);
+    $('#studioHint').textContent = ui === 'saving' ? 'يسجّل المشهد بأصواتكم… خلك على هالصفحة' : '';
+  }
+  function download(f, sc) {
+    var a = el('a'); a.href = URL.createObjectURL(f.blob);
+    a.download = 'دبلجها - ' + sc.title + '.' + f.ext; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+  }
 
   // ---------------------------------------------------------------- studio
   function castSeats(s) { var a = []; s.cast.forEach(function (r, i) { if (r >= 0) a.push(i); }); return a; }
@@ -252,6 +362,7 @@
   function have(s) { return wanted(s).filter(function (i) { return voices[blobName(i)] || (i === mySeat() && take); }); }
 
   function drawStudio() {
+    if (arch) { if (arch !== 'list') drawClip(arch); return; }
     var s = st; if (!s || !s.scene || s.phase === 'pick') return;
     var me = mySeat(), role = me >= 0 ? s.cast[me] : -1, host = isHost();
     // who plays whom; while recording the host picks the voices: drag a player onto a character, or tap one then the other
@@ -319,7 +430,7 @@
       you.appendChild(el('div', 'role sm', h.length < w.length ? 'يحمّل الأصوات ' + h.length + ' من ' + w.length + '…' : 'الأصوات جاهزة 🎬'));
       if (ui === 'watching') btn('⏹ وقف', 'ghost', function () { stopMedia(); ui = 'idle'; drawStudio(); });
       else if (ui === 'saving') { btn('⏹ وقف الحفظ', 'coral', function () { if (media) media.stop(); }); }
-      else if (h.length && h.length === w.length) btn('💾 احفظ الفيديو بأصواتنا', 'ghost', saveVideo);
+      else if (h.length && h.length === w.length) btn('💾 احفظ الفيديو بأصواتنا', 'ghost', function () { saveVideo(s.scene, h.map(function (i) { return { data: voices[blobName(i)], off: s.offs[i] || 0 }; }), clipKey()); });
       if (host) {
         if (ui !== 'watching') btn(s.plays ? '🔁 عيده للكل' : '▶ شغّل للكل', 'sun', function () { room.sendMove({ t: 'play', r: s.round }); }, h.length < w.length && !s.plays && Date.now() - watchT < 15000);
         btn('🎬 مشهد ثاني', 'ghost', function () { room.sendMove({ t: 'pick', r: s.round }); });
@@ -399,19 +510,20 @@
     }, function (e) { ui = 'review'; drawStudio(); oops(e); });
   }
   // Records this tab (cut to the video box) while the scene plays with everyone's voices, then downloads the file.
-  function saveVideo() {
-    var s = st, seats = have(s); stopMedia(); ui = 'saving'; drawStudio();
+  // key = its clip in the library, which keeps the file too.
+  function saveVideo(scene, tracks, key) {
+    stopMedia(); ui = 'saving'; drawStudio();
     toast('اختار «هذا التبويب» وبعدين «مشاركة»');
-    dub.voices(seats.map(function (i) { return voices[blobName(i)]; })).then(function (b) {
+    dub.voices(tracks.map(function (x) { return x.data; })).then(function (b) {
       if (ui !== 'saving') return;
-      var r = dub.save(s.scene, seats.map(function (i, k) { return { buf: b[k], off: s.offs[i] || 0 }; }), $('.screenbox'), { onTime: progress, onError: oops });
+      var r = dub.save(scene, tracks.map(function (x, k) { return { buf: b[k], off: x.off }; }), $('.screenbox'), { onTime: progress, onError: oops });
       media = { stop: function () { r.stop(); } };
       $('#rec').hidden = false; $('#lvl').style.width = '0';
       r.done.then(function (f) {
-        var a = el('a'); a.href = URL.createObjectURL(f.blob);
-        a.download = 'دبلجها - ' + s.scene.title + '.' + f.ext; document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
-        toast('انحفظ الفيديو ✓'); LQ.sfx('win');
+        download(f, scene); toast('انحفظ الفيديو ✓'); LQ.sfx('win');
+        if (f.cut) return; // stopped half-way: the library keeps whole videos only
+        if (lib[key]) lib[key].file = f;
+        DB.clips.putFile(key, f).catch(function () { });
       }, oops).then(function () { media = null; $('#rec').hidden = true; if (ui === 'saving') { ui = 'idle'; drawStudio(); } });
     });
   }
@@ -439,5 +551,5 @@
   document.addEventListener('click', function (e) { if (e.target.closest('button')) LQ.sfx('click'); });
   if (!net.supported()) $('#homeErr').textContent = ERR['no-crypto'];
   if (location.protocol === 'file:') $('#homeErr').textContent = 'افتح اللعبة من رابطها (https)، يوتيوب والمايك ما يشتغلون من ملف';
-  window.DBT = { room: function () { return room; }, st: function () { return st; }, voices: voices }; // tests read this
+  window.DBT = { lib: lib, room: function () { return room; }, st: function () { return st; }, voices: voices }; // tests read this
 })();

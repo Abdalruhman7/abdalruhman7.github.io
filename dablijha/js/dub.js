@@ -64,7 +64,7 @@
         if (typeof st === 'string') { if (h.onError) h.onError(st); return end(); }
         if (st === 1) { // playing
           if (h.muted) Y.mute(); else { Y.unMute(); Y.setVolume(100); }
-          try { Y.setOption('captions', 'track', { languageCode: scene.lang === 'ar' ? 'ar' : 'en' }); } catch (e) { }
+          try { Y.setOption('captions', 'track', { languageCode: scene.lang === 'en' || !scene.lang ? 'en' : 'ar' }); } catch (e) { }
           playing = true;
           if (real) fire(); else t1 = Y.getCurrentTime();
         } else if (st === 3 || st === 2) { playing = false; if (started && h.onStall) h.onStall(); } // buffering / paused
@@ -195,9 +195,9 @@
         s.getTracks().forEach(function (t) { t.stop(); });
         var mt = rec.mimeType || type || 'video/webm';
         if (!chunks.length) return fail(new Error('cancelled'));
-        fin({ blob: new Blob(chunks, { type: mt }), ext: mt.indexOf('mp4') >= 0 ? 'mp4' : 'webm' });
+        fin({ blob: new Blob(chunks, { type: mt }), ext: mt.indexOf('mp4') >= 0 ? 'mp4' : 'webm', cut: stopped }); // cut = stopped half-way
       };
-      s.getVideoTracks()[0].onended = function () { if (w) w.stop(); }; // player pressed the browser's «stop sharing»
+      s.getVideoTracks()[0].onended = function () { stopped = true; if (w) w.stop(); }; // player pressed the browser's «stop sharing»
       w = watch(scene, tracks, { tap: dest, onTime: h.onTime, onError: h.onError,
         onStart: function () { if (rec.state === 'inactive') rec.start(1000); },
         onEnd: function () { setTimeout(function () { if (rec.state !== 'inactive') rec.stop(); else rec.onstop(); }, 400); } });
