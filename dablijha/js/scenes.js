@@ -203,7 +203,9 @@
     { id: "rush3-yumi", yt: "HQkSMJFJu4g", a: 0, b: 36.8, title: "أنا يو وهو مي!", film: "Rush Hour 3", year: 2007, credit: "New Line Cinema", roles: ["كارتر", "المعلم يو", "مي"] },
     { id: "jum-cards", yt: "3zM4FfxeqTc", a: 94.4, b: 178.4, title: "نقطة ضعفي الكيك!", film: "Jumanji: Welcome to the Jungle", year: 2017, credit: "Columbia Pictures", roles: ["فريدج", "سبنسر", "مارثا", "بيثاني"] },
     { id: "jum2-swap", yt: "XMfIAybLoYY", a: 0, b: 76.8, title: "خطة فاشلة من البداية", film: "Jumanji: The Next Level", year: 2019, credit: "Columbia Pictures", roles: ["فريدج", "سبنسر", "إيدي", "مايلو"] },
-    { id: "jum2-powers", yt: "VJ3LB8vFxsg", a: 87.7, b: 177.7, title: "قدرات جديدة وضعف غريب!", film: "Jumanji: The Next Level", year: 2019, credit: "Columbia Pictures", roles: ["مايلو", "سبنسر", "فريدج", "مارثا"] }
+    { id: "jum2-powers", yt: "VJ3LB8vFxsg", a: 87.7, b: 177.7, title: "قدرات جديدة وضعف غريب!", film: "Jumanji: The Next Level", year: 2019, credit: "Columbia Pictures", roles: ["مايلو", "سبنسر", "فريدج", "مارثا"] },
+    { id: "jum-land-2", yt: "BYfoO4sDqBo", a: 88.9, b: 178.8, title: "وين باقي جسمي؟!", film: "Jumanji: Welcome to the Jungle", year: 2017, credit: "Columbia Pictures", roles: ["سبنسر", "فريدج", "بيثاني", "مارثا"] },
+    { id: "jum-land", yt: "BYfoO4sDqBo", a: 178.1, b: 268.1, title: "وين تلفوني؟!", film: "Jumanji: Welcome to the Jungle", year: 2017, credit: "Columbia Pictures", roles: ["بيثاني", "سبنسر", "فريدج", "مارثا"] }
   ];
   AR.forEach(function (s) { s.lang = s.credit === 'DreamWorks' || /SpongeBob|Gumball/.test(s.film) ? 'fus' : 'ar'; }); // dubbed in Standard Arabic only: their own section
   EN.forEach(function (s) { s.lang = 'en'; });
