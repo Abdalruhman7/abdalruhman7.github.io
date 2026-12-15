@@ -116,7 +116,26 @@
     { id: "groove-5-2", yt: "FJjAXa7PkBQ", a: 173.1, b: 251.3, title: "إكسير إيزما ده نصب!", film: "Kronk's New Groove", year: 2005, credit: D, roles: ["كرونك", "إيزما", "رودي", "العجوزة", "راجل عجوز"] },
     { id: "groove-5", yt: "FJjAXa7PkBQ", a: 0, b: 90, title: "أشربك ولا أشمك؟", film: "Kronk's New Groove", year: 2005, credit: D, roles: ["كرونك", "رودي", "تينا", "ملاك كرونك"] },
     { id: "mulan-8", yt: "eZArztSEgJ4", a: 38.9, b: 128.3, title: "كلهم دخلوا كلية الطب!", film: "Mulan", year: 1998, credit: D, roles: ["الجد الأكبر", "موشو", "الجدة", "الجد", "فا دينج"] },
-    { id: "pen-pigeons", yt: "1DYQWUfMKHM", a: 0, b: 89.4, title: "مجنون راكب بالون متطور!", film: "The Penguins of Madagascar", year: 2009, credit: "Nickelodeon", roles: ["سكيبر", "كوالسكي", "برايفت", "أليس"] }
+    { id: "pen-pigeons", yt: "1DYQWUfMKHM", a: 0, b: 89.4, title: "مجنون راكب بالون متطور!", film: "The Penguins of Madagascar", year: 2009, credit: "Nickelodeon", roles: ["سكيبر", "كوالسكي", "برايفت", "أليس"] },
+    { id: "gum-cheque", yt: "KP4Wmdf26ZE", a: 122.3, b: 212.3, title: "تحدي الشطة المجنونة!", film: "The Amazing World of Gumball", year: 2011, credit: "Cartoon Network", roles: ["غامبول", "توبايس", "نيكول", "داروين"] },
+    { id: "gum-cheque-2", yt: "KP4Wmdf26ZE", a: 4.2, b: 93.6, title: "مسابقة أحسن ماما", film: "The Amazing World of Gumball", year: 2011, credit: "Cartoon Network", roles: ["غامبول", "نيكول", "توبايس"] },
+    { id: "gum-quiet", yt: "ub-43L1Xz6g", a: 128.5, b: 218.5, title: "ماما في المدرسة!", film: "The Amazing World of Gumball", year: 2011, credit: "Cartoon Network", roles: ["غامبول", "نيكول", "تينا", "داروين"] },
+    { id: "gum-quiet-2", yt: "ub-43L1Xz6g", a: 0, b: 90, title: "لا أحد يهتم بي!", film: "The Amazing World of Gumball", year: 2011, credit: "Cartoon Network", roles: ["غامبول", "نيكول", "ريتشارد"] },
+    { id: "pen-ep27", yt: "3EiwOlm8VN8", a: 707, b: 791.1, title: "جاسوس بين البطاريق!", film: "The Penguins of Madagascar", year: 2009, credit: "Nickelodeon", roles: ["سكيبر", "باك روكجات", "برايفت", "عبقرينو"] },
+    { id: "pen-ep27-2", yt: "3EiwOlm8VN8", a: 466, b: 555.7, title: "بطّل تلزق اللبان!", film: "The Penguins of Madagascar", year: 2009, credit: "Nickelodeon", roles: ["عبقرينو", "جوليان"] },
+    { id: "pen-ep27-3", yt: "3EiwOlm8VN8", a: 1171.5, b: 1261.5, title: "سنجاب، سنجاب، سنجاب!", film: "The Penguins of Madagascar", year: 2009, credit: "Nickelodeon", roles: ["السنجاب الأحمر", "عبقرينو", "سكيبر", "باك روكجات"] },
+    { id: "pen-ep4", yt: "Oq8aUk_ChNw", a: 180.5, b: 270.5, title: "كوالا في المقر", film: "The Penguins of Madagascar", year: 2009, credit: "Nickelodeon", roles: ["سكيبر", "برايفت", "عبقرينو", "ليونارد"] },
+    { id: "pen-ep4-2", yt: "Oq8aUk_ChNw", a: 851.4, b: 941.4, title: "سافيو بريء؟", film: "The Penguins of Madagascar", year: 2009, credit: "Nickelodeon", roles: ["سكيبر", "سافيو", "برايفت", "عبقرينو"] },
+    { id: "pen-ep4-3", yt: "Oq8aUk_ChNw", a: 47.8, b: 137.8, title: "أنا مش جاي أأذيك!", film: "The Penguins of Madagascar", year: 2009, credit: "Nickelodeon", roles: ["ليونارد", "برايفت", "سكيبر"] },
+    { id: "pen-squirrel", yt: "lE8knnqi5_M", a: 494.8, b: 584.8, title: "مين السنجاب الأحمر؟", film: "The Penguins of Madagascar", year: 2009, credit: "Nickelodeon", roles: ["باك روكجات", "سكيبر", "برايفت", "عبقرينو"] },
+    { id: "pen-squirrel-2", yt: "lE8knnqi5_M", a: 96.5, b: 186.5, title: "47 سنة وأنا هنا!", film: "The Penguins of Madagascar", year: 2009, credit: "Nickelodeon", roles: ["باك روكجات", "سكيبر", "برايفت", "عبقرينو"] },
+    { id: "sponge-choc", yt: "v-DxCbgDwI4", a: 13.7, b: 103.7, title: "شوكولاتة؟!", film: "SpongeBob SquarePants", year: 1999, credit: "Nickelodeon", roles: ["العجوز", "أم العجوز", "سبونج بوب", "بسيط"] },
+    { id: "sponge-choc-2", yt: "v-DxCbgDwI4", a: 265.4, b: 329.8, title: "أنا الصغير!", film: "SpongeBob SquarePants", year: 1999, credit: "Nickelodeon", roles: ["سبونج بوب", "بسيط", "الجدة"] },
+    { id: "sponge-mean", yt: "yFfgdyv3SjM", a: 215.5, b: 299.3, title: "قارئ اليوميات!", film: "SpongeBob SquarePants", year: 1999, credit: "Nickelodeon", roles: ["شفيق", "سبونج بوب", "الشرطي"] },
+    { id: "sponge-mean-2", yt: "yFfgdyv3SjM", a: 11, b: 43, title: "يوميات سبونج بوب", film: "SpongeBob SquarePants", year: 1999, credit: "Nickelodeon", roles: ["شفيق", "الزبون"] },
+    { id: "sponge-prank", yt: "hNc8H7MNlG0", a: 0, b: 75.2, title: "كذبة إبريل!", film: "SpongeBob SquarePants", year: 1999, credit: "Nickelodeon", roles: ["سبونج بوب", "الزبون", "شفيق"] },
+    { id: "sponge-prank-2", yt: "hNc8H7MNlG0", a: 205.8, b: 295.8, title: "شفيق يعتذر... تقريباً", film: "SpongeBob SquarePants", year: 1999, credit: "Nickelodeon", roles: ["شفيق", "سبونج بوب"] },
+    { id: "sponge-squid", yt: "s2ZMGm4Mb2g", a: 0, b: 89.6, title: "عشوائي!", film: "SpongeBob SquarePants", year: 1999, credit: "Nickelodeon", roles: ["سبونج بوب", "بسيط", "شفيق"] }
   ];
   var EN = [ // أفلام أجنبية بالإنجليزي
     { id: 'rush', yt: '0Rl9Cxc7uZA', a: 8, b: 82, title: 'تفهم كلامي؟', film: 'Rush Hour', year: 1998, credit: 'New Line Cinema', roles: ['كارتر', 'لي'] },
@@ -173,13 +192,15 @@
     { id: "rush1-phone", yt: "uuHjjvET7P8", a: 0, b: 86.2, title: "تبي معاهم خمسات؟", film: "Rush Hour", year: 1998, credit: "New Line Cinema", roles: ["كارتر", "الخاطف", "عميل المباحث"] },
     { id: "rush2-karaoke", yt: "DwtJJBXVTE8", a: 142.7, b: 232.7, title: "نجم الكاريوكي المتخفي", film: "Rush Hour 2", year: 2001, credit: "New Line Cinema", roles: ["كارتر", "لي"] },
     { id: "rush3-nun", yt: "mUerTf7dz30", a: 182.8, b: 272.8, title: "راهبة تترجم السب", film: "Rush Hour 3", year: 2007, credit: "New Line Cinema", roles: ["كارتر", "الراهبة", "لي", "القاتل"] },
-    { id: "rush3-yumi", yt: "HQkSMJFJu4g", a: 0, b: 36.8, title: "أنا يو وهو مي!", film: "Rush Hour 3", year: 2007, credit: "New Line Cinema", roles: ["كارتر", "المعلم يو", "مي"] }
+    { id: "rush3-yumi", yt: "HQkSMJFJu4g", a: 0, b: 36.8, title: "أنا يو وهو مي!", film: "Rush Hour 3", year: 2007, credit: "New Line Cinema", roles: ["كارتر", "المعلم يو", "مي"] },
+    { id: "jum-cards", yt: "3zM4FfxeqTc", a: 94.4, b: 178.4, title: "نقطة ضعفي الكيك!", film: "Jumanji: Welcome to the Jungle", year: 2017, credit: "Columbia Pictures", roles: ["فريدج", "سبنسر", "مارثا", "بيثاني"] },
+    { id: "jum2-swap", yt: "XMfIAybLoYY", a: 0, b: 76.8, title: "خطة فاشلة من البداية", film: "Jumanji: The Next Level", year: 2019, credit: "Columbia Pictures", roles: ["فريدج", "سبنسر", "إيدي", "مايلو"] }
   ];
-  AR.forEach(function (s) { s.lang = s.credit === 'DreamWorks' ? 'fus' : 'ar'; }); // Madagascar is dubbed in Standard Arabic only: its own section
+  AR.forEach(function (s) { s.lang = s.credit === 'DreamWorks' || /SpongeBob|Gumball/.test(s.film) ? 'fus' : 'ar'; }); // dubbed in Standard Arabic only: their own section
   EN.forEach(function (s) { s.lang = 'en'; });
   var S = AR.concat(EN), byId = {};
   S.forEach(function (s) { byId[s.id] = s; });
   (root.DB || (root.DB = {})).scenes = { list: S, byId: byId,
-    groups: [{ lang: 'ar', name: '🎨 كرتون بالمصري' }, { lang: 'fus', name: '🐧 مدغشقر والبطاريق (بالفصحى)' }, { lang: 'en', name: '🎬 أفلام ومسلسلات أجنبية (إنجليزي)' }] };
+    groups: [{ lang: 'ar', name: '🎨 كرتون بالمصري' }, { lang: 'fus', name: '🧽 سبونج بوب وغامبول ومدغشقر (بالفصحى)' }, { lang: 'en', name: '🎬 أفلام ومسلسلات أجنبية (إنجليزي)' }] };
   if (typeof module !== 'undefined') module.exports = root.DB.scenes;
 })(typeof window !== 'undefined' ? window : globalThis);
