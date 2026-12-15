@@ -135,7 +135,15 @@
     { id: "sponge-mean-2", yt: "yFfgdyv3SjM", a: 11, b: 43, title: "يوميات سبونج بوب", film: "SpongeBob SquarePants", year: 1999, credit: "Nickelodeon", roles: ["شفيق", "الزبون"] },
     { id: "sponge-prank", yt: "hNc8H7MNlG0", a: 0, b: 75.2, title: "كذبة إبريل!", film: "SpongeBob SquarePants", year: 1999, credit: "Nickelodeon", roles: ["سبونج بوب", "الزبون", "شفيق"] },
     { id: "sponge-prank-2", yt: "hNc8H7MNlG0", a: 205.8, b: 295.8, title: "شفيق يعتذر... تقريباً", film: "SpongeBob SquarePants", year: 1999, credit: "Nickelodeon", roles: ["شفيق", "سبونج بوب"] },
-    { id: "sponge-squid", yt: "s2ZMGm4Mb2g", a: 0, b: 89.6, title: "عشوائي!", film: "SpongeBob SquarePants", year: 1999, credit: "Nickelodeon", roles: ["سبونج بوب", "بسيط", "شفيق"] }
+    { id: "sponge-squid", yt: "s2ZMGm4Mb2g", a: 0, b: 89.6, title: "عشوائي!", film: "SpongeBob SquarePants", year: 1999, credit: "Nickelodeon", roles: ["سبونج بوب", "بسيط", "شفيق"] },
+    { id: "gum-fish", yt: "T7uFsLVaAHo", a: 52.6, b: 142.6, title: "عصير المانجا الذكي!", film: "The Amazing World of Gumball", year: 2011, credit: "Cartoon Network", roles: ["غامبول", "بوبيرت", "نيكول", "ريتشارد"] },
+    { id: "gum-joke", yt: "QmggqMicSyI", a: 41.3, b: 131.3, title: "أحلى مقلب في حياتي!", film: "The Amazing World of Gumball", year: 2011, credit: "Cartoon Network", roles: ["غامبول", "ريتشارد", "داروين", "نيكول"] },
+    { id: "gum-joke-2", yt: "QmggqMicSyI", a: 280.3, b: 370.3, title: "الدلو فوق الباب!", film: "The Amazing World of Gumball", year: 2011, credit: "Cartoon Network", roles: ["غامبول", "ريتشارد", "داروين", "الممرض"] },
+    { id: "pen-spy", yt: "ZXlLyle1ZlA", a: 77.2, b: 148.6, title: "عصاية الهرش الملكية!", film: "The Penguins of Madagascar", year: 2009, credit: "Nickelodeon", roles: ["سكيبر", "برايفت", "جوليان"] },
+    { id: "pen-spy-2", yt: "ZXlLyle1ZlA", a: 231.8, b: 319.8, title: "ملابس الفيل الداخلية!", film: "The Penguins of Madagascar", year: 2009, credit: "Nickelodeon", roles: ["سكيبر", "جوليان", "برايفت", "المدرّسة"] },
+    { id: "pen-viewer", yt: "_c9uEup10s4", a: 662.2, b: 751.6, title: "التشورو هو السبب!", film: "The Penguins of Madagascar", year: 2009, credit: "Nickelodeon", roles: ["سكيبر", "عبقرينو", "برايفت"] },
+    { id: "pen-viewer-2", yt: "_c9uEup10s4", a: 400.9, b: 479.5, title: "الجو بقى غريب!", film: "The Penguins of Madagascar", year: 2009, credit: "Nickelodeon", roles: ["سكيبر", "برايفت", "المذيع", "عبقرينو"] },
+    { id: "sponge-moon", yt: "4FK8r-Vq_rA", a: 116.7, b: 206.7, title: "قمر نبتون", film: "SpongeBob SquarePants", year: 1999, credit: "Nickelodeon", roles: ["ساندي", "شفيق", "الراوي الفرنسي"] }
   ];
   var EN = [ // أفلام أجنبية بالإنجليزي
     { id: 'rush', yt: '0Rl9Cxc7uZA', a: 8, b: 82, title: 'تفهم كلامي؟', film: 'Rush Hour', year: 1998, credit: 'New Line Cinema', roles: ['كارتر', 'لي'] },
@@ -194,7 +202,8 @@
     { id: "rush3-nun", yt: "mUerTf7dz30", a: 182.8, b: 272.8, title: "راهبة تترجم السب", film: "Rush Hour 3", year: 2007, credit: "New Line Cinema", roles: ["كارتر", "الراهبة", "لي", "القاتل"] },
     { id: "rush3-yumi", yt: "HQkSMJFJu4g", a: 0, b: 36.8, title: "أنا يو وهو مي!", film: "Rush Hour 3", year: 2007, credit: "New Line Cinema", roles: ["كارتر", "المعلم يو", "مي"] },
     { id: "jum-cards", yt: "3zM4FfxeqTc", a: 94.4, b: 178.4, title: "نقطة ضعفي الكيك!", film: "Jumanji: Welcome to the Jungle", year: 2017, credit: "Columbia Pictures", roles: ["فريدج", "سبنسر", "مارثا", "بيثاني"] },
-    { id: "jum2-swap", yt: "XMfIAybLoYY", a: 0, b: 76.8, title: "خطة فاشلة من البداية", film: "Jumanji: The Next Level", year: 2019, credit: "Columbia Pictures", roles: ["فريدج", "سبنسر", "إيدي", "مايلو"] }
+    { id: "jum2-swap", yt: "XMfIAybLoYY", a: 0, b: 76.8, title: "خطة فاشلة من البداية", film: "Jumanji: The Next Level", year: 2019, credit: "Columbia Pictures", roles: ["فريدج", "سبنسر", "إيدي", "مايلو"] },
+    { id: "jum2-powers", yt: "VJ3LB8vFxsg", a: 87.7, b: 177.7, title: "قدرات جديدة وضعف غريب!", film: "Jumanji: The Next Level", year: 2019, credit: "Columbia Pictures", roles: ["مايلو", "سبنسر", "فريدج", "مارثا"] }
   ];
   AR.forEach(function (s) { s.lang = s.credit === 'DreamWorks' || /SpongeBob|Gumball/.test(s.film) ? 'fus' : 'ar'; }); // dubbed in Standard Arabic only: their own section
   EN.forEach(function (s) { s.lang = 'en'; });
