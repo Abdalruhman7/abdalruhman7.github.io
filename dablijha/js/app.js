@@ -186,7 +186,7 @@
       if (!pool.length) pool = all;
       if (pool.length) pool[Math.floor(Math.random() * pool.length)].click();
     };
-    DB.scenes.list.filter(function (s) { return s.lang === g.lang; }).forEach(function (s) {
+    DB.scenes.list.filter(function (s) { return (s.sec || s.lang) === g.sec; }).forEach(function (s) {
       var c = el('button', 'scene'); c.dataset.n = s.roles.length; c.dataset.id = s.id;
       c.appendChild(el('span', 'players', '👥 ' + s.roles.length + ' لاعبين'));
       var img = el('img'); img.src = 'https://i.ytimg.com/vi/' + s.yt + '/mqdefault.jpg'; img.alt = ''; img.loading = 'lazy';
