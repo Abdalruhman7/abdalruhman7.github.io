@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Red Lens | ألعاب أبو داحم</title>
-<meta name="description" content="ألعاب أبو داحم: توب 10، لقطها!، دبلجها!، ديوانية الورق، RANK S، تحدي الديوانية، درب الحروف ومسدس الروليت. كلها مجانية وتنزل من لانشر Red Lens.">
-<meta property="og:title" content="Red Lens | ألعاب أبو داحم">
-<meta property="og:description" content="كل لعبة بدأت بفكرة. ثمان ألعاب مجانية للكمبيوتر في لانشر واحد.">
+<title>Red Lens | ألعاب وبرامج أبو داحم</title>
+<meta name="description" content="ألعاب أبو داحم: توب 10، لقطها!، دبلجها!، ديوانية الورق، RANK S، تحدي الديوانية ودرب الحروف. وبرامجه للويندوز: جزر، برنامج اليد، تيربو وغيرها. كلها مجانية.">
+<meta property="og:title" content="Red Lens | ألعاب وبرامج أبو داحم">
+<meta property="og:description" content="كلها بدأت بفكرة. سبع ألعاب وثمان برامج مجانية للكمبيوتر.">
 <meta property="og:image" content="assets/shots/top10.webp">
 <meta name="theme-color" content="#08080c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -37,18 +37,23 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 
 /* menu layout */
-.ui{position:relative;z-index:1;height:100dvh;display:grid;grid-template-columns:minmax(270px,23%) 1fr;column-gap:clamp(24px,3vw,48px);grid-template-rows:auto 1fr auto;padding:clamp(24px,4vw,56px)}
+.ui{position:relative;z-index:1;height:100dvh;display:grid;grid-template-columns:minmax(270px,23%) 1fr;column-gap:clamp(24px,3vw,48px);grid-template-rows:auto 1fr auto;padding:clamp(20px,min(4vw,5vh),56px) clamp(24px,4vw,56px)}
 .head{grid-column:1;grid-row:1}
-.games{grid-column:1;grid-row:2;align-self:center}
+.games{grid-column:1;grid-row:2;margin-top:clamp(12px,5vh,64px)} /* from the top, so the tabs stay put when the lists differ in length */
 .who{font-weight:700;font-size:1.15rem;line-height:1;display:flex;align-items:center;gap:12px}
 .who span{direction:ltr;letter-spacing:.14em;font-size:1.05rem}
 .who b{color:#ff2a35;font-weight:700}
 .who img{width:52px;height:52px;border-radius:50%;border:2px solid color-mix(in srgb,var(--accent) 55%,transparent);box-shadow:0 0 18px color-mix(in srgb,var(--accent) 30%,transparent)}
 .line{color:var(--muted);margin-top:10px;font-size:.98rem}
 
+/* «الألعاب» | «البرامج» */
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;max-width:300px;padding:4px;margin-bottom:clamp(10px,2vh,22px);border:1px solid var(--line);border-radius:6px;background:rgba(8,8,12,.5)}
+.tabs button{padding:7px 12px;border-radius:4px;font-weight:700;line-height:1.5;color:var(--muted);transition:color .25s,background .3s}
+.tabs button:hover{color:var(--text)}
+.tabs button[aria-pressed="true"]{background:var(--accent);color:var(--ink)}
 .menu{list-style:none;padding:0;display:grid;gap:4px}
 .menu button{word-spacing:.3em;position:relative;display:flex;align-items:center;gap:14px;width:100%;text-align:start;padding:6px 0;
-  font:700 clamp(1.7rem,3vw,2.55rem)/1.25 var(--kufi);color:var(--dim);transition:color .25s,transform .45s var(--ease)}
+  font:700 clamp(1.7rem,min(2.4vw,4.4vh),2.55rem)/1.25 var(--kufi);color:var(--dim);transition:color .25s,transform .45s var(--ease)}
 .menu button::before{content:"";flex:none;width:10px;height:10px;background:var(--accent);transform:rotate(45deg) scale(0);transition:transform .35s var(--ease)}
 .menu button[aria-current="true"]{color:var(--text);transform:translateX(-10px)}
 .menu button[aria-current="true"]::before{transform:rotate(45deg) scale(1)}
@@ -67,7 +72,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .count b{color:var(--accent);font-size:1rem}
 
 /* info about the selected game */
-.show{grid-column:2;grid-row:1/3;align-self:center;width:100%;max-width:min(1600px,calc((100dvh - 250px) * 16 / 9));justify-self:center}
+.show{grid-column:2;grid-row:1/3;align-self:center;width:100%;max-width:min(1600px,calc((100dvh - var(--rest)) * 16 / 9));justify-self:center}
+.ui{--rest:400px} /* what the picture leaves for the text, the footer and the edges */
 .pic{aspect-ratio:16/9;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:#000;box-shadow:0 30px 80px -30px #000,0 0 0 1px color-mix(in srgb,var(--accent) 25%,transparent)}
 .pic img{width:100%;height:100%;object-fit:contain;display:block;transition:opacity .35s ease}
 /* text on one side, buttons on the other, so the picture keeps most of the height */
@@ -88,6 +94,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .btn.go{background:var(--accent);color:var(--ink);border-color:var(--accent)}
 .btn kbd{font:600 .7rem/1 Readex,sans-serif;border:1px solid currentColor;border-radius:3px;padding:3px 5px;opacity:.65}
 .note{color:var(--dim);font-size:.8rem;margin-top:12px}
+.warn{color:var(--muted);font-size:.84rem;line-height:1.7;margin-top:14px;padding-inline-start:12px;border-inline-start:2px solid var(--accent);text-wrap:pretty}
+.warn b{color:var(--text);font-weight:600}
 .keys{color:var(--dim);font-size:.82rem;margin-top:18px}
 .keys kbd{font:600 .72rem/1 Readex,sans-serif;border:1px solid var(--line);border-radius:3px;padding:3px 6px;margin-inline-end:4px;color:var(--muted)}
 
@@ -117,14 +125,35 @@ output{font-weight:600;min-height:1.6em}
 output.ok{color:#5fbf6a}
 output.bad{color:#ff8a7a}
 
+@media (max-height:820px) and (min-width:861px){
+  .ui{--rest:345px}
+  .info{margin-top:14px;gap:10px 28px}
+  .tagline{font-size:1.25rem;margin-top:6px}
+  .about{font-size:.92rem;line-height:1.65;margin-top:4px}
+  .act{gap:8px}
+  .btn{padding:8px 14px;font-size:.92rem}
+  .btn kbd,.keys{display:none}
+  .note,.warn{font-size:.78rem;margin-top:10px}
+  .count{margin-top:4px}
+  .menu{gap:2px}
+  .menu button{font-size:clamp(1.35rem,min(2.6vw,4.2vh),2rem);padding:5px 0}
+}
+@media (max-height:700px) and (min-width:861px){
+  .ui{--rest:352px}
+  .about{font-size:.84rem;line-height:1.6}
+  .note,.warn{font-size:.74rem;line-height:1.6;margin-top:8px}
+}
 @media (max-width:860px){
   body{overflow:auto}
   .ui{height:auto;min-height:100dvh;grid-template-columns:1fr;grid-template-rows:auto;padding:20px 16px 32px;gap:22px}
-  .head,.games,.foot,.show{grid-column:1;grid-row:auto}
+  .games{display:contents}
+  .head,.tabs,.menu,.foot,.show{grid-column:1;grid-row:auto}
+  .tabs{order:1;max-width:none;margin:0}
+  .tabs button{padding:10px 12px}
   .show{order:2;max-width:none}
   .info{grid-template-columns:1fr}
   .info .act{margin-top:6px}
-  .games{order:3}
+  .menu{order:3}
   .foot{order:4;flex-wrap:wrap}
   .menu button[aria-current="true"]{transform:none}
   .keys,.btn kbd{display:none}
@@ -142,10 +171,14 @@ output.bad{color:#ff8a7a}
 <main class="ui">
   <header class="head">
     <p class="who"><img src="assets/me.gif" width="52" height="52" alt=""><span><b>RED</b> LENS</span></p>
-    <p class="line">ألعاب أبو داحم. كل لعبة بدأت بفكرة.</p>
+    <p class="line">ألعاب وبرامج أبو داحم. كلها بدأت بفكرة.</p>
   </header>
 
-  <nav class="games" aria-label="الألعاب">
+  <nav class="games" aria-label="الألعاب والبرامج">
+    <div class="tabs" id="tabs">
+      <button type="button" aria-pressed="true">الألعاب</button>
+      <button type="button" aria-pressed="false">البرامج</button>
+    </div>
     <ul class="menu" id="menu"></ul>
   </nav>
 
@@ -166,7 +199,7 @@ output.bad{color:#ff8a7a}
   <button class="x" type="button" aria-label="إغلاق" data-close>×</button>
   <h2 id="how-title"></h2>
   <p class="what"></p>
-  <h3>طريقة اللعب</h3>
+  <h3></h3>
   <ol></ol>
 </dialog>
 
@@ -371,33 +404,93 @@ const GAMES = [
     tagline: 'جوالك هو الجرس',
     about: 'افتحها على الشاشة، والحكم يصوّر الكود ويتحكم من جواله ويشوف الأجوبة. اللاعبين جوالاتهم جرس، والحروف والأسئلة على الشاشة.',
     play: 'darb/' },
-  { id: 'roulette', how: ["تنلعب على جهاز واحد: حددوا عدد اللاعبين.", "كل واحد بدوره يضغط الزناد، والشاشة تقول لك فرصة الرصاصة الجاية.", "اللي تطلع عليه الرصاصة يخسر، واتفقوا على العقاب قبل لا تبدون."],
+  { id: 'roulette', hidden: true, how: ["تنلعب على جهاز واحد: حددوا عدد اللاعبين.", "كل واحد بدوره يضغط الزناد، والشاشة تقول لك فرصة الرصاصة الجاية.", "اللي تطلع عليه الرصاصة يخسر، واتفقوا على العقاب قبل لا تبدون."],
     name: 'مسدس الروليت', accent: '#8fb8ff',
     tags: ['جمعات', 'حظ', 'جهاز واحد'],
     tagline: 'لفّوا المسدس وكل واحد ونصيبه',
     about: 'حددوا عدد اللاعبين، وكل واحد بدوره يضغط الزناد ويشوف نصيبه. جولة سريعة على جهاز واحد.',
     play: 'roulette/' },
+].filter(g => !g.hidden); // hidden: off the site, its folder stays
+
+// His Windows programs. Names, texts and versions follow the launcher catalog ("apps"), where a new version means a new
+// file name here too; only Juzur.exe is always the newest.
+const FILES = 'https://github.com/Abdalruhman7/vibe-games/releases/download/games/';
+const unzip = exe => `الملف مضغوط: كلك يمين عليه واختار «استخراج الكل»، وبعدين شغّل ${exe} من المجلد اللي طلع.`;
+const PROGRAMS = [
+  { id: 'juzur', file: 'Juzur.exe', how: ["نزّل Juzur.exe وشغّله. ملف واحد وما يحتاج تثبيت.", "أول مرة يسألك عن اللغة ومدينتك والقطع اللي تبيها، وبعدها الشكل والألوان. تقدر تغيّرها متى ما بغيت من الإعدادات.", "زر ويندوز يفتح لك قائمة جزر: ابحث، وشغّل أي برنامج أو لعبة بضغطة.", "اضغط على الصلاة بالشريط وتطلع لك المواقيت والتقويم وتذكيراتك، واضغط على الجو وتشوف الساعات والأيام الجاية.", "مدير المهام يوريك وش ياكل جهازك، و«التخفيف» يسكّر اللي ما تحتاجه بعد ما يوريك إياه أول.", "«جوالي»: اربط جوالك بالبلوتوث ويطلع لك بالشاشة.", "البث: اربطه مع OBS وابدأ على تويتش وكيك وتيك توك من مكان واحد.", "ما عجبك؟ «سكّر الدوك» من الإعدادات يرجّع لك شريط ويندوز مثل ما كان."],
+    name: 'جزر', accent: '#46c4ea',
+    tags: ['ويندوز', 'شريط مهام', 'مجاني'],
+    tagline: 'شريط ويندوز، بس من قزاز وعلى كيفك',
+    about: 'شريط مهام سوّيته بنفسي: كل برامجك وألعابك بضغطة، مواقيت الصلاة والتقويم والتذكيرات والجو، مدير مهام فيه «التخفيف»، جوالك على الشاشة، والبث على تويتش وكيك وتيك توك من مكان واحد. والشكل والألوان على ذوقك.' },
+  { id: 'padtool', file: 'padtool-1.1.0.zip', how: [unzip('PadTool.exe'), "وصّل يدك. لو طلع لك زر «ثبّت الأشياء اللازمة» اضغطه مرة وحدة.", "من «الأزرار» غيّر أي زر، ومن «العصي والزنادات» اضبط الحساسية والاهتزاز وشوف الفرق قدامك.", "من «الملفات» سوّ ملف لكل لعبة، ويتبدّل لحاله لما تشغّلها.", "تسكّر النافذة ويظل شغال جنب الساعة."],
+    name: 'برنامج اليد', accent: '#ff3b48',
+    tags: ['ويندوز', 'يد التحكم', 'مجاني'],
+    tagline: 'يدك على كيفك في كل لعبة',
+    about: 'اختبر يدك وغيّر أزرارها وحساسية العصا لكل لعبة. لكل لعبة ملف يتبدّل لحاله لما تشغّلها.' },
+  { id: 'turbo', file: 'turbo-1.1.0.zip', how: [unzip('Turbo.exe'), "ويندوز يسألك عن صلاحية المدير كل مرة، لأنه يحتاجها عشان يقيس الفريمات والنت.", "شغّل لعبتك وارجع له: يوريك الفريمات ويقول لك سبب التقطيع بسطر واحد.", "من «قائمة التيربو» اختار وش يوقف وانت تلعب، واضغط «شغّل التيربو».", "خلصت لعب؟ «طفّ التيربو» يرجّع كل شي مثل ما كان."],
+    name: 'تيربو', accent: '#4a94ff',
+    tags: ['ويندوز', 'فريمات ونت', 'مجاني'],
+    tagline: 'فريمات أكثر، تقطيع أقل',
+    about: 'يقيس الفريمات ويقول لك ليش اللعبة تقطّع، ويوريك وش ياكل جهازك. أنت تختار وش يوقف وانت تلعب، ويرجع كل شي لما تخلص.' },
+  { id: 'coopplay', file: 'coopplay-1.0.5.zip', how: ["كلكم تنزّلون البرنامج، انت وربعك. " + unzip('CoopPlay.exe'), "صاحب اللعبة يضغط «أستضيف». أول مرة يجهّز كل شي بنفسه ويسألك ويندوز مرة وحدة.", "انسخ الكود وارسله لربعك.", "ربعك يضغطون «أنضم» ويحطون الكود، وتطلع لهم شاشتك.", "شغّل اللعبة، وكل واحد يلعب بيده من بيته."],
+    name: 'العب مع ربعك', accent: '#8f9bff',
+    tags: ['ويندوز', 'لين 7 معك', 'مجاني'],
+    tagline: 'ربعك يلعبون معك من بيوتهم',
+    about: 'استضف اللعبة على جهازك وأرسل كود لربعك: يشوفون شاشتك ويلعبون بأياديهم. لين 7 معك، بدون سيرفر.' },
+  { id: 'modguard', file: 'modguard-1.1.0.zip', how: [unzip('ModGuard.exe'), "اضغط «احمِ تعريب جديد»، واختار اللعبة ومجلد التعريب.", "يصير عليها «محمي» ويراقبها من جنب الساعة بعد كل تحديث.", "لو التحديث خرّب التعريب يرجّعه لك، ولو نزلت نسخة جديدة من اللعبة يسألك أول.", "اللعبة تطفي بسبب مود؟ «مود يخرّب اللعبة؟» يطلّع لك المود بكم جولة."],
+    name: 'حارس المودات', accent: '#3ddc84',
+    tags: ['ويندوز', 'تعريب ومودات', 'مجاني'],
+    tagline: 'التحديث ما يخرّب تعريبك',
+    about: 'يحفظ ملفات التعريب ويراقب اللعبة. لو تحديث خرّب التعريب يرجّعه لك، ولو نزلت نسخة جديدة من اللعبة يسألك أول.' },
+  { id: 'anticheat', file: 'anticheat-1.1.0.zip', how: [unzip('AntiCheatCleaner.exe'), "تطلع لك كل الحمايات اللي بجهازك، وعلى كل وحدة «مستخدم» أو «يتيم».", "اضغط «نظّف اليتيمة» عشان تشيل اللي ما بقى لها لعبة. يسألك قبل، ويحفظ نسخة ترجّعها.", "لعبة ما تشتغل؟ «ليش اللعبة ما تشتغل؟» يقول لك السبب والحل."],
+    name: 'منظّف الأنتي تشيت', accent: '#f5b942',
+    tags: ['ويندوز', 'تنظيف', 'مجاني'],
+    tagline: 'شيل الحمايات اللي بقت بلا لعبة',
+    about: 'يوريك كل أنتي تشيت في جهازك وأي لعبة تستخدمه. اللي بقى بعد ما حذفت لعبته تشيله بضغطة، ونحفظ نسخة ترجّعه.' },
+  { id: 'dawwirli', file: 'dawwirli-1.2.0.zip', how: [unzip('Dawwirli.exe'), "اختار الدولة: الكويت أو السعودية.", "اختار القطع بنفسك، أو اضغط «حسب ميزانيتك» وهو يجمّع لك جهاز كامل.", "اضغط «دوّرلي»، وتطلع لك ثلاث قوايم: أرخص سعر، أحسن قيمة، وأقوى أداء.", "«افتح» يوديك لصفحة القطعة بالمحل، وتقدر تحفظ تجميعتك وترسلها برابط."],
+    name: 'دوّرلي', accent: '#35b8ff',
+    tags: ['ويندوز', 'الكويت والسعودية', 'مجاني'],
+    tagline: 'أرخص سعر لقطع جهازك وعتادك',
+    about: 'اختار قطع الجهاز أو عتاد اللعب، ودوّرلي يجيب أسعارها من محلات الكويت والسعودية: أرخص سعر، أحسن قيمة، وأقوى أداء. ويتأكد إن القطع تركب مع بعض.' },
+  { id: 'iphonemirror', file: 'iphonemirror-1.1.1.zip', how: [unzip('MirrorStart.exe'), "أول مرة يطلب يركّب خدمة Bonjour، واسمح له في جدار الحماية.", "تأكد إن الآيفون والكمبيوتر على نفس الواي فاي.", "من الآيفون: افتح مركز التحكم، اضغط «انعكاس الشاشة»، واختار RED LENS.", "تطلع شاشته بنافذة على جهازك، وتقدر تصوّرها أو تسجّلها فيديو."],
+    name: 'مرآة الآيفون', accent: '#9cc9ff',
+    tags: ['ويندوز', 'آيفون', 'مجاني'],
+    tagline: 'شاشة جوالك على الكمبيوتر',
+    about: 'اعكس شاشة الآيفون على جهازك بنافذة، بدون سلك، والاثنين على نفس الواي فاي. عرض بس، بدون تحكم. مبني على uxplay-\u2060windows المجاني.' }, // \u2060: no line break inside the name
 ];
 
 const menu = document.getElementById('menu'), info = document.getElementById('info');
 const pic = document.getElementById('pic');
-const PICS = 9; // bump when the pictures change, so browsers stop showing the old ones
-let cur = -1;
+const PICS = 10; // bump when the pictures change, so browsers stop showing the old ones
+const tabs = [...document.querySelectorAll('#tabs button')], LISTS = [GAMES, PROGRAMS];
+let list, items, cur;
 
-menu.innerHTML = GAMES.map((g, i) =>
-  `<li><button type="button" data-i="${i}">${g.name}${g.badge ? ` <small>${g.badge}</small>` : ''}</button></li>`).join('');
-const items = [...menu.querySelectorAll('button')];
+// opens one of the two lists with its item i selected
+function openList(l, i = 0) {
+  list = l; cur = -1;
+  tabs.forEach((b, k) => b.setAttribute('aria-pressed', LISTS[k] === l));
+  menu.innerHTML = l.map((g, k) =>
+    `<li><button type="button" data-i="${k}">${g.name}${g.badge ? ` <small>${g.badge}</small>` : ''}</button></li>`).join('');
+  items = [...menu.querySelectorAll('button')];
+  // an item changes only when its name is clicked (or reached with the arrow keys), never on hover
+  items.forEach((b, k) => {
+    b.addEventListener('click', () => { show(k); if (matchMedia('(max-width:860px)').matches) document.getElementById('tabs').scrollIntoView(); }); // on a phone the picture is above the menu
+    b.addEventListener('focus', () => { if (cur !== k) blip(420 + k * 70, .09); show(k); });
+  });
+  show(i);
+}
+tabs.forEach((b, k) => { b.onclick = () => { if (list !== LISTS[k]) { blip(420, .09); openList(LISTS[k]); } }; });
 
 function show(i) {
   if (i === cur) return;
-  const g = GAMES[cur = i];
+  const g = list[cur = i], app = g.file;
   document.documentElement.style.setProperty('--accent', g.accent);
   window.setFieldColour?.(g.accent);
   items.forEach((b, k) => b.setAttribute('aria-current', k === i));
   pic.style.opacity = 0;
   pic.onload = () => { pic.style.opacity = 1; };
   pic.src = `assets/shots/${g.id}.webp?v=${PICS}`;
-  pic.alt = `الشاشة الرئيسية للعبة ${g.name}`;
+  pic.alt = app ? `صورة من برنامج ${g.name}` : `الشاشة الرئيسية للعبة ${g.name}`;
   info.innerHTML = `
     <div>
       <div class="tags">${g.tags.map(t => `<span>${t}</span>`).join('')}</div>
@@ -407,28 +500,24 @@ function show(i) {
     </div>
     <div>
       <div class="act">
-        <a class="btn go" href="${LAUNCHER}" download>حمّل اللانشر <kbd>Enter</kbd></a>
+        <a class="btn go" href="${app ? FILES + app : LAUNCHER}" download>${app ? `حمّل ${g.name}` : 'حمّل اللانشر'} <kbd>Enter</kbd></a>
         ${g.play ? `<a class="btn" href="${g.play}">العبها الحين</a>` : ''}
-        <button class="btn" type="button" id="how-open">شرح اللعبة</button>
+        <button class="btn" type="button" id="how-open">${app ? 'شرح البرنامج' : 'شرح اللعبة'}</button>
       </div>
-      <p class="note">ويندوز ممكن يطلّع تنبيه أول مرة: اضغط «مزيد من المعلومات» ثم «تشغيل على أي حال».</p>
-      <p class="keys"><kbd>↑</kbd><kbd>↓</kbd>تنقّل بين الألعاب</p>
+      ${app ? `<p class="warn">برنامج جديد وما عليه توقيع مدفوع، فويندوز ممكن يوقفه أول مرة. اختار <b>«الاحتفاظ بالملف»</b>، بعدها <b>«مزيد من المعلومات»</b>، ثم <b>«تشغيل على أي حال»</b>.</p>`
+        : '<p class="note">ويندوز ممكن يطلّع تنبيه أول مرة: اضغط «مزيد من المعلومات» ثم «تشغيل على أي حال».</p>'}
+      <p class="keys"><kbd>↑</kbd><kbd>↓</kbd>تنقّل بين ${app ? 'البرامج' : 'الألعاب'}</p>
     </div>`;
   info.querySelector('.act a:not(.go)')?.addEventListener('click', () => playHit(g.id));
   info.querySelector('.go').addEventListener('click', () => blip(520, .25, 'triangle', .06));
   document.getElementById('how-open').onclick = () => {
     how.querySelector('h2').textContent = g.name;
     how.querySelector('.what').textContent = g.about;
+    how.querySelector('h3').textContent = app ? 'طريقة الاستخدام' : 'طريقة اللعب';
     how.querySelector('ol').innerHTML = g.how.map(t => `<li>${t}</li>`).join('');
     how.showModal();
   };
 }
-
-// a game changes only when its name is clicked (or reached with the arrow keys), never on hover
-items.forEach((b, i) => {
-  b.addEventListener('click', () => show(i));
-  b.addEventListener('focus', () => { if (cur !== i) blip(420 + i * 70, .09); show(i); });
-});
 
 const idea = document.getElementById('idea'), how = document.getElementById('how');
 how.addEventListener('click', e => { if (e.target === how || e.target.closest('[data-close]')) how.close(); });
@@ -436,16 +525,22 @@ addEventListener('keydown', e => {
   if (idea.open || how.open || e.target.closest('input,textarea')) return;
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
-    items[(cur + (e.key === 'ArrowDown' ? 1 : -1) + GAMES.length) % GAMES.length].focus();
+    items[(cur + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
   } else if (e.key === 'Enter' && !e.target.closest('a,button')) {
     info.querySelector('.go').click();
   }
 });
 
-show(0);
+// abdalruhman7.github.io/#juzur opens that program (any id of the two lists works); without one the games open
+function fromLink() {
+  const id = location.hash.slice(1), l = LISTS.find(x => x.some(g => g.id === id));
+  if (l) openList(l, l.findIndex(g => g.id === id)); else if (!list) openList(GAMES);
+}
+addEventListener('hashchange', fromLink);
+fromLink();
 
 (async () => {
-  const put = () => { const el = document.getElementById('count'); if (el) el.innerHTML = countHtml(GAMES[cur]); };
+  const put = () => { const el = document.getElementById('count'); if (el) el.innerHTML = countHtml(list[cur]); };
   try {
     const r = await fetch('https://api.github.com/repos/Abdalruhman7/vibe-games/releases/tags/games');
     const assets = (await r.json()).assets || [];
