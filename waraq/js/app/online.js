@@ -90,16 +90,24 @@
   var ERR = { 'bad-code': 'الكود غلط', 'no-crypto': 'المتصفح ما يدعم التشفير', 'no-broker': 'ما قدرنا نتصل — شيك على النت', 'no-room': 'ما في غرفة بهالكود', 'no-server': 'السيرفرات مشغولة، جرّب بعد شوي',
     'no-answer': 'صاحب الغرفة مو موجود الحين', full: 'الغرفة مليانة', kicked: 'صاحب الغرفة طلّعك', 'host-gone': 'صاحب الغرفة طلع — انتهت الغرفة', closed: 'صاحب الغرفة سكّر الغرفة' };
 
+  // ---------- a guest's last room: a dropped or reloaded phone gets back to its seat with one tap ----------
+  // (the host knows this browser by its device id for that code, so the seat a bot was holding is given back)
+  var GKEY = 'dwnet.guest', GUEST_MS = 3 * 3600e3;
+  function guestRoom() { try { var g = JSON.parse(root.localStorage.getItem(GKEY)); return g && g.code && Date.now() - g.ts < GUEST_MS ? g : null; } catch (e) { return null; } }
+  function setGuest(code) { try { if (code) root.localStorage.setItem(GKEY, JSON.stringify({ code: code, ts: Date.now() })); else root.localStorage.removeItem(GKEY); } catch (e) { } }
+
   // ---------- the session ----------
   var S = null; // { room, game, el, M, api, snap, priv, drawn, gid, lobby }
   function end(msg) {
     if (!S) return;
     var s = S; S = null;
+    if (!s.room.isHost) setGuest(null); // left on purpose, or the room ended: nothing to come back to
     try { if (s.M && s.api) s.api.stop(s.M); } catch (e) { }
     try { s.room.leave(); } catch (e) { }
     if (s.obs) s.obs.disconnect();
     DW.ui.hide();
     DW.app.home();
+    offerResume();
     if (msg) say(msg);
   }
   function seatsInfo() { // table-order (my seat = 0) names, bot flags, offline flags
@@ -119,6 +127,7 @@
   function tryDraw() {
     var s = S && S.snap, p = S && S.priv;
     if (!s || !p || p.gid !== s.gid || p.seq !== s.seq) return; // draw only when my hand and the table agree
+    if (!S.lobby) return; // a guest back mid-game: the table can come before the seats list (the lobby handler draws it)
     if (S.drawn && S.drawn[0] === s.gid && S.drawn[1] >= s.seq) return;
     var me = p.seat, n = S.lobby.seats.length, game = S.lobby.game, api = GAMES[game].api();
     var o = rotOpt(game, s.publicState), G = build(game, s.publicState, p, me, n), view = rot(p.view, me, n, o);
@@ -156,6 +165,7 @@
       if (!S || S.room !== room) return;
       S.lobby = l;
       if (l.phase === 'closed') return end(ERR.closed);
+      if (!S.M && S.snap) { tryDraw(); if (S.M) return; } // drawn with these seats; the table renders only after its first feed
       if (S.M && !S.M.dead && S.api) { var i = seatsInfo(); S.api.names(S.M, i.names, i.bots, i.offline); }
       if (l.phase === 'lobby' || (l.phase !== 'playing' && (!S.M || S.M.dead)) || $('#lobby.on')) showLobby();
       if (room.seat() < 0 && l.phase === 'playing') showLobby('تتفرج — اللعب شغّال');
@@ -245,7 +255,7 @@
     if (!code) return say(ERR['bad-code']);
     busy(true);
     (function attempt(left) {
-      NET.joinRoom(code, { name: name }).then(function (room) { busy(false); attach(room); }, function (e) {
+      NET.joinRoom(code, { name: name }).then(function (room) { busy(false); setGuest(code); attach(room); }, function (e) {
         var why = e && e.message || e;
         // a room made a second ago may not be on the public broker yet: one quiet retry
         if (why === 'no-room' && left) return setTimeout(function () { attempt(left - 1); }, 1500);
@@ -352,11 +362,22 @@
     say('اسمك صار: ' + n);
   }
   function resume() {
+    if (!(NET.savedRoom && NET.savedRoom()) && guestRoom()) return rejoin(guestRoom().code);
     NET.resumeRoom().then(function (room) { if (room) attach(room); else { say('الغرفة انتهت'); offerResume(); } }, function () { say('ما قدرنا نرجع للغرفة'); });
+  }
+  function rejoin(code) { // a guest back after a drop: same name, same device id, so the host hands the seat back
+    var b = $('#net-resume [data-net="resume"]'); if (b) b.disabled = true;
+    NET.joinRoom(code, { name: myName() }).then(function (room) { if (b) b.disabled = false; setGuest(code); attach(room); },
+      function (e) {
+        if (b) b.disabled = false;
+        var why = e && e.message || e;
+        if (why === 'no-room' || why === 'kicked' || why === 'bad-code') setGuest(null);
+        say(why === 'no-room' ? 'الغرفة انتهت' : ERR[why] || 'ما قدرنا نرجع للغرفة'); offerResume();
+      });
   }
   function offerResume() {
     var b = $('#net-resume'); if (!b) return;
-    var saved = NET.savedRoom && NET.savedRoom();
+    var saved = NET.savedRoom && NET.savedRoom() || guestRoom();
     b.hidden = !saved;
     if (saved) $('.code', b).textContent = saved.code;
   }

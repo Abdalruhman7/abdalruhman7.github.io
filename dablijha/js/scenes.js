@@ -308,7 +308,13 @@
   MV.forEach(function (s) { s.lang = 'en'; s.sec = 'mv'; });
   var S = AR.concat(EN, MV), byId = {};
   S.forEach(function (s) { byId[s.id] = s; });
-  (root.DB || (root.DB = {})).scenes = { list: S, byId: byId,
+  // 1.9 picker search: every word must appear in the title, film, year or a character; Arabic letter forms and harakat ignored
+  function norm(t) { return String(t || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'); }
+  function match(s, q) {
+    var w = norm(q).split(/\s+/).filter(Boolean), hay = norm([s.title, s.film, s.year, s.roles.join(' ')].join(' '));
+    return w.every(function (x) { return hay.indexOf(x) >= 0; });
+  }
+  (root.DB || (root.DB = {})).scenes = { list: S, byId: byId, match: match,
     groups: [{ sec: 'mv', name: '🦸 مارفل (إنجليزي)' }, { sec: 'ar', name: '🎨 كرتون بالمصري' }, { sec: 'fus', name: '🧽 سبونج بوب وغامبول ومدغشقر (بالفصحى)' }, { sec: 'en', name: '🎬 أفلام ومسلسلات أجنبية (إنجليزي)' }] };
   if (typeof module !== 'undefined') module.exports = root.DB.scenes;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -3,10 +3,10 @@
 // Volume and mute are remembered in localStorage (wrapped: storage may be blocked on file:// or private windows).
 (function (root) {
   var DW = root.DW || (root.DW = {});
-  var KEY = 'dw.sound', ctx = null, master = null, buffers = {}, decoded = 0, prefs = { vol: 0.8, muted: false };
+  var KEY = 'dw.sound', ctx = null, master = null, buffers = {}, decoded = 0, prefs = { vol: 0.8, muted: false, vib: true };
   try {
     var saved = JSON.parse(root.localStorage.getItem(KEY));
-    if (saved) { prefs.vol = Math.max(0, Math.min(1, +saved.vol || 0)); prefs.muted = !!saved.muted; }
+    if (saved) { prefs.vol = Math.max(0, Math.min(1, +saved.vol || 0)); prefs.muted = !!saved.muted; if (saved.vib === false) prefs.vib = false; }
   } catch (e) { /* no storage: defaults */ }
   function save() { try { root.localStorage.setItem(KEY, JSON.stringify(prefs)); } catch (e) { } }
   function applyGain() { if (master) master.gain.value = prefs.muted ? 0 : prefs.vol; }
@@ -32,6 +32,7 @@
   });
 
   function play(name, delayMs) {
+    if (name === 'your_turn') buzz();
     if (!ctx || prefs.muted) return;
     var map = root.SFX_MAP || {}, list = map[name];
     if (!list) return;
@@ -43,6 +44,10 @@
     g.gain.value = vol == null ? 1 : vol;
     src.connect(g); g.connect(master);
     src.start(ctx.currentTime + Math.max(0, delayMs || 0) / 1000);
+  }
+  // «دورك» on a phone: a short buzz too (Android; iPhones have no vibrate API). Off with the setting or with mute.
+  function buzz() {
+    try { if (prefs.vib && !prefs.muted && root.navigator.vibrate && root.matchMedia('(pointer: coarse)').matches) root.navigator.vibrate(35); } catch (e) { }
   }
   // A looping sound (heartbeat_loop): returns stop(); a short fade so it never clicks off.
   function loop(name) {
@@ -62,7 +67,8 @@
 
   DW.sfx = {
     play: play, loop: loop, duration: duration, unlock: unlock,
-    get volume() { return prefs.vol; }, get muted() { return prefs.muted; },
+    get volume() { return prefs.vol; }, get muted() { return prefs.muted; }, get vibrate() { return prefs.vib; },
+    setVibrate: function (v) { prefs.vib = !!v; save(); },
     get decoded() { return decoded; },
     setVolume: function (v) { prefs.vol = Math.max(0, Math.min(1, v)); applyGain(); save(); },
     setMuted: function (m) { prefs.muted = !!m; applyGain(); save(); }

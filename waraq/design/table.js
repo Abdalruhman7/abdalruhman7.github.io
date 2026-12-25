@@ -143,6 +143,7 @@
     var parts = [];
     parts.push(['bar', '<div class="tbl-bar"><button class="btn-icon" data-act="leave" title="رجوع">' + ic('i-back') + '</button>' +
       '<span class="title">' + esc(st.game) + '</span><span class="chip">غرفة <b class="ltr">' + esc(st.room) + '</b></span><span class="grow"></span>' +
+      '<button class="btn-icon" data-act="rules" title="كيف تلعب؟">' + ic('i-help') + '</button>' +
       '<button class="btn-icon" data-act="sound" title="الصوت">' + ic(st.muted ? 'i-mute' : 'i-sound') + '</button>' +
       '<button class="btn-icon" data-act="chat">' + ic('i-chat') + (st.chat && !st.chat.open && st.chat.unread ? '<i class="dot"></i>' : '') + '</button>' +
       '<button class="btn-icon" data-act="gear" title="الإعدادات">' + ic('i-gear') + '</button></div>']);
@@ -395,7 +396,8 @@
     return el;
   };
 
-  /* Match over. data = {winner:0|1 (0 = my team), totals:[us,them], target}. onAgain(), onLobby(). */
+  /* Match over. data = {winner:0|1 (0 = my team), totals:[us,them], target, stats?:[[label, us, them]...], series?:DW.ui.series(...)}.
+     onAgain(), onLobby(). Hand / الكذّاب / مداقش over sheets take data.series too. */
   DW.ui.showMatchOver = function (data, onAgain, onLobby, root) {
     var st = DW.ui.state, a = once(function () { DW.ui.hide('over'); onAgain && onAgain(); }), l = once(function () { DW.ui.hide('over'); onLobby && onLobby(); });
     var myTeam = st.players[st.me].team, ws = '';
@@ -407,6 +409,7 @@
       '<div class="winners">' + ws + '</div></div>' +
       '<div class="final" style="position:relative"><div><span class="s us num">' + data.totals[0] + '</span><span class="t">لنا</span></div><span class="dash"></span>' +
       '<div><span class="s them num">' + data.totals[1] + '</span><span class="t">لهم</span></div></div>' +
+      statsHTML(data.stats) + seriesHTML(data.series) +
       '<div class="acts" style="position:relative"><button class="btn btn-gold" data-a="again">' + ic('i-cards') + 'قيم ثاني</button>' +
       '<button class="btn btn-ghost" data-a="lobby">' + ic('i-door') + 'رجوع للغرفة</button></div></div></div>';
     var el = mount('over', h, root);
@@ -862,7 +865,7 @@
     });
     var h = '<div class="ov over-ov"><div class="sheet over hand-over' + (mine ? ' kout' : '') + '">' + (mine ? '<div class="burst"></div>' + confetti() : '') +
       '<div style="position:relative"><img class="trophy" src="' + DW.UI + 'emblem.svg" alt=""><h2>' + (mine ? 'فزت بالقيم!' : 'فاز ' + esc(win.name)) + '</h2><div class="lead">الأقل نقاط يفوز</div></div>' +
-      '<div class="podium" style="position:relative">' + list + '</div>' +
+      '<div class="podium" style="position:relative">' + list + '</div>' + seriesHTML(data.series) +
       '<div class="acts" style="position:relative"><button class="btn btn-gold" data-a="again">' + ic('i-cards') + 'قيم ثاني</button>' +
       '<button class="btn btn-ghost" data-a="lobby">' + ic('i-door') + 'رجوع للغرفة</button></div></div></div>';
     var el = mount('over', h, root);
@@ -1067,7 +1070,7 @@
     var h = '<div class="ov over-ov"><div class="sheet over liar-over' + (mine ? ' kout' : '') + '">' + (mine ? '<div class="burst"></div>' + confetti() : '') +
       '<div style="position:relative"><div class="lo-win">' + avatar(w) + '<span class="crown">' + ic('i-crown') + '</span></div>' +
       '<h2>' + (mine ? 'آخر واحد صامد… أنت!' : esc(w.name) + ' آخر واحد صامد') + '</h2><p class="lo-sub">' + (mine ? 'نجوت من كل الطلقات' : 'هالمرة الحظ ما كان معك') + '</p></div>' +
-      '<div class="lo-list" style="position:relative">' + rows + '</div>' +
+      '<div class="lo-list" style="position:relative">' + rows + '</div>' + seriesHTML(data.series) +
       '<div class="acts" style="position:relative"><button class="btn btn-gold" data-a="again">' + ic('i-cards') + 'قيم ثاني</button>' +
       '<button class="btn btn-ghost" data-a="lobby">' + ic('i-door') + 'رجوع للغرفة</button></div></div></div>';
     var el = mount('over', h, root);
@@ -1205,6 +1208,85 @@
     if (mine) ol.scrollTop = Math.max(0, mine.offsetTop - ol.offsetTop - ol.clientHeight / 2 + mine.offsetHeight / 2);
     return el;
   };
+
+  /* «كيف تلعب؟»: each game's rules in short (from RULES-*.md, the owner's own choices). kind = kout|baloot|hand|liar|madaq.
+     host = a table root or any screen element (home / mode picker). «مداقش» gets a button to «ترتيب القوة». */
+  var RULES = {
+    kout: ['الكوت', [
+      ['الهدف', 'فريقين، والخوي مقابلك (بو أربعة) أو بين خصمين (بو ستة). أول فريق يوصل **101** يفوز، أو **51** والخصم على صفر.'],
+      ['الطلب', 'كل واحد يتكلم مرة وحدة: **باب (5)**، 6، 7، 8، **بوان (9 = كل اللمّات)**، أو **طاف**. إذا الكل طاف، الموزّع **ملزوم** يطلب.'],
+      ['الحكم', 'صاحب أعلى طلب يختار الحكم ويفتح. الأقوى: **الجوكر الأحمر**، آص الحكم، **الجوكر الأسود**، وبعدها باقي الحكم.'],
+      ['اللعب', 'نزّل من الشكل المطلوب إذا عندك. ما عندك؟ اقطع بحكم أو ارمِ أي ورقة. الجوكر ينرمى أي وقت، بس **الفتح فيه** بس إذا طلبتوا 8 (الأحمر) أو بوان، أو طاحت آص وشايب وبنت وولد الحكم.'],
+      ['الحساب', 'جبت طلبك؟ تاخذه (البوان **36**). انكسر؟ الخصم ياخذ **الضعف**. الملزوم 5 بالحالتين. البوان كامل = **كوّت!**'],
+      ['الغش والكشف', 'تقدر تنزّل أي ورقة… بس إذا الخصم **كشفك** بدليل، فريقك يخسر الجولة. والكشف الغلط يخسّر فريق اللي كشف.']]],
+    baloot: ['البلوت', [
+      ['الهدف', 'فريقين، والخوي مقابلك. 32 ورقة (من 7 للإكه). أول فريق يوصل **152** وهو الأعلى يفوز.'],
+      ['الشراء', 'تنكشف ورقة **المشترى**. بالدور: **حكم** (الحكم نوعها)، **صن** (بلا حكم، ويغلب الحكم)، **أشكل** (صن وخويك ياخذ الورقة)، أو **بس**. إذا الكل قال بس فيه دور **ثاني**.'],
+      ['الدبل', 'بعد الشراء على أول 5 ورقات: **دبل** ×2، ثري ×3، فور ×4، و**قهوة** = اللي يفوز بالجولة يفوز بالصكّة. الصن دبل وحدة بس.'],
+      ['اللعب', 'اتبع النوع. بالحكم إذا ما عندك النوع لازم تقطع وتعلّي على الخصم إذا تقدر، إلا إذا خويك ماسك اللمّة بإكه أو قال **«إكّة»**.'],
+      ['المشاريع', '**سرا** (3 متتالية)، **خمسين** (4)، **مية** (5 متتالية أو 4 متشابهة)، **أربعمية** (4 إكك بالصن)، و**بلوت** (شايب وبنت الحكم). تنعلن بأول لمّة في دورك.'],
+      ['الحساب', 'الأبناط تصير نقاط من **16** بالحكم و**26** بالصن. المشتري إذا خسر ياخذ صفر والخصم ياخذ الكل. ثمان لمّات لفريق = **كبوت**.'],
+      ['الغش والكشف', 'مثل الكوت: تقدر تغش باللعب، والخصم يكشفك بدليل فتخسرون الجولة. والكشف الغلط يخسّر اللي كشف.']]],
+    hand: ['الهند', [
+      ['الهدف', 'من 2 إلى 6 لاعبين أو شراكة 2 ضد 2، بكوتشينتين وجوكرين. بعد آخر جولة **الأقل نقاط يفوز**.'],
+      ['دورك', '**اسحب** من الكومة أو خذ ورقة الأرض (بس إذا نزّلتها بنفس الدور في مجموعة جديدة)، **نزّل** لو تبي، وبعدين **ارمِ** ورقة.'],
+      ['المجموعات', '**سلسلة** 3 أوراق أو أكثر متتالية من نفس النوع، أو **ثلاثية / رباعية** نفس الرقم من أنواع مختلفة. جوكر واحد بس في المجموعة.'],
+      ['النزول الأول', 'يحتاج **51** أو أكثر، واللي بعده لازم ينزل أكثر من آخر نزول أول (أو «51 للكل»). بعدها تنزّل وتضيف على أي مجموعة.'],
+      ['الخلاص', 'تخلص = **−30**. و**«هند»** (تنزّل يدك كلها مرة وحدة بدون ما نزلت قبل) = **−60** والحساب كله يتضاعف.'],
+      ['الحساب', 'اللي نازل يتحسب عليه ورقه (الإكه 11، الجوكر 15)، واللي ما نزل **+100**. ما في غش بالهند.']]],
+    liar: ['الكذّاب', [
+      ['الهدف', 'من 2 إلى 6 لاعبين، وكل واحد عنده **مسدسه**: 6 خانات وطلقة وحدة. **آخر واحد صامد يفوز**.'],
+      ['الجولة', 'كل لاعب ياخذ 5 أوراق من (آص، شايب، بنت، ولد + جوكرين)، وتنقلب **ورقة الطاولة**. الجوكر دايماً ينحسب ورقة الطاولة.'],
+      ['دورك', 'نزّل من **1 إلى 3 أوراق مقلوبة** وقل إنها ورقة الطاولة — صدق أو كذب.'],
+      ['«كذّاب!»', 'اللي بعدك يا يكمّل يا يصيح **«كذّاب!»** على آخر لعبة. فيها ورقة غلط؟ صاحبها يسحب الزناد. كلها صادقة؟ اللي صاح يسحب.'],
+      ['المسدس', 'كل سحبة تقدّم خانة، والمسدس **ما يندار أبد**، يعني الخطر يكبر كل مرة. **طقّ** = تكمّل، والطلقة = تطلع.']]],
+    madaq: ['مداقش', [
+      ['الهدف', 'كل واحد يبدأ بـ **100,000**. أول واحد يوصل الهدف (من 1 إلى 5 مليون) يفوز.'],
+      ['الجولة', '4 أوراق مقلوبة لكل لاعب. بالدور كل واحد **يدش** بمبلغ (أو أول إن) أو **ما يدش**.'],
+      ['صاحب الجلسة', 'أعلى دشّة تمسك الجلسة: يعرض على الباقين فلوس **من جيبه** عشان ينسحبون، وهم يقبلون أو يرفضون أو يفاوضون.'],
+      ['الكشف', 'اللي رفض يكشف معه، والأقوى ياخذ اللي في النص، **والديوانية تضاعف ربحه**. التعادل يتقاسمون.'],
+      ['القرض', 'خلصت فلوسك؟ اطلب قرض من ربعك، وهو بعدين يطالبك أو يسامحك. إذا ما أحد أقرضك تطلع وتنتظر.']]]
+  };
+  DW.ui.RULES = RULES;
+  DW.ui.showRules = function (kind, host) {
+    var R = RULES[kind] || RULES.kout, h = '<div class="ov ladder-ov rules-ov"><div class="sheet mladder-sheet rules-sheet"><button class="btn-icon mclose" data-a="close" aria-label="سكّر">' + ic('i-close') + '</button>' +
+      '<h2>كيف تلعب ' + R[0] + '؟</h2><p class="msub">القوانين باختصار</p><ol class="mlad rules">';
+    R[1].forEach(function (r, i) {
+      h += '<li><span class="rk num">' + (i + 1) + '</span><div class="rx"><b class="rt">' + r[0] + '</b><p>' + esc(r[1]).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>') + '</p></div></li>';
+    });
+    h += '</ol>' + (kind === 'madaq' ? '<div class="cta"><button class="btn btn-felt btn-block" data-a="ladder">' + ic('i-star') + 'ترتيب القوة</button></div>' : '') + '</div></div>';
+    var el = layer('rules', h, host);
+    el.addEventListener('click', function (e) {
+      if (e.target.closest('[data-a="ladder"]')) { closeLayer(el, 'rules'); DW.ui.showLadder(null, null, host); return; }
+      if (e.target.closest('[data-a="close"]') || e.target === el) closeLayer(el, 'rules');
+    });
+    return el;
+  };
+
+  /* «سلسلة الليلة»: match wins in this browser session, for this game and these players (kept across «قيم ثاني»).
+     names = real names by table seat; groups = [{label, seats:[..], mine?}] (a team or one player); won = index of the winning
+     group (recorded once), or null to only read. Returns [{label, n, mine}] for the over sheets (data.series). */
+  DW.ui.series = function (kind, names, groups, won) {
+    var k = 'dw.series.' + kind + '.' + names.slice().sort().join('|'), t = {};
+    function key(g) { return g.seats.map(function (s) { return names[s]; }).sort().join('+'); }
+    try { t = JSON.parse(window.sessionStorage.getItem(k)) || {}; } catch (e) { t = {}; }
+    if (won != null && groups[won]) { var w = key(groups[won]); t[w] = (t[w] || 0) + 1; try { window.sessionStorage.setItem(k, JSON.stringify(t)); } catch (e) { } }
+    return groups.map(function (g) { return { label: g.label, n: t[key(g)] || 0, mine: !!g.mine }; });
+  };
+  function seriesHTML(rows) {
+    if (!rows || !rows.length) return '';
+    var top = Math.max.apply(null, rows.map(function (r) { return r.n; }));
+    return '<div class="series" style="position:relative"><span class="sk">' + ic('i-crown') + 'سلسلة الليلة</span>' + rows.slice().sort(function (a, b) { return b.n - a.n; }).map(function (r) {
+      return '<span class="sr' + (r.mine ? ' me' : '') + (r.n && r.n === top ? ' lead' : '') + '"><span class="nm">' + esc(r.label) + '</span><b class="num">' + r.n + '</b></span>';
+    }).join('') + '</div>';
+  }
+  // match stats for the team games: rows = [[label, us, them], ...]
+  function statsHTML(rows) {
+    if (!rows || !rows.length) return '';
+    return '<div class="tally mstats" style="position:relative"><span></span><span class="h us">لنا</span><span class="h them">لهم</span>' + rows.map(function (r) {
+      return '<span class="k">' + esc(r[0]) + '</span><span class="v num">' + r[1] + '</span><span class="v num">' + r[2] + '</span>';
+    }).join('') + '</div>';
+  }
 
   /* Entering: data = {balance, min:1000, amount?, high:{seat, amount}|null, cat}. onEnter(amount) for «دش», onSkip() for «ما أدش».
      Slider + quick chips (1K 5K 10K 50K 100K set the amount) + «أول إن» (everything). A bar drains to state.turnDeadline. */
@@ -1361,7 +1443,7 @@
     var h = '<div class="ov over-ov"><div class="sheet over liar-over madaq-over' + (mine ? ' kout' : '') + '">' + (mine ? '<div class="burst"></div>' + confetti() : '') +
       '<div style="position:relative"><div class="lo-win">' + avatar(w) + '<span class="crown">' + ic('i-crown') + '</span></div>' +
       '<h2>' + (mine ? 'وصلت ' + DW.money(data.target) + '!' : esc(w.name) + ' أول من وصل ' + DW.money(data.target)) + '</h2><p class="lo-sub">' + (mine ? 'أول واحد يوصل الهدف — الديوانية لك' : 'الهدف راح لغيرك هالمرة') + '</p></div>' +
-      '<div class="lo-list" style="position:relative">' + rows + '</div>' +
+      '<div class="lo-list" style="position:relative">' + rows + '</div>' + seriesHTML(data.series) +
       '<div class="acts" style="position:relative"><button class="btn btn-gold" data-a="again">' + ic('i-cards') + 'قيم ثاني</button><button class="btn btn-ghost" data-a="lobby">' + ic('i-door') + 'رجوع للغرفة</button></div></div></div>';
     var el = mount('over', h, root);
     el.addEventListener('click', function (e) { if (e.target.closest('[data-a="again"]')) a(); if (e.target.closest('[data-a="lobby"]')) l(); });

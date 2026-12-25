@@ -3,7 +3,7 @@
 | file | what |
 |---|---|
 | `revolver.js` | Classic script, `DW.revolver` (API in `design/DESIGN.md`, section «الكذّاب»). On first use it loads `three.min.js`, then `GLTFLoader.classic.js` and `revolver-model.js` as plain `<script>` tags (no fetch, works from `file://`). If the model cannot load it falls back to the older procedural gun (still in the file), and without WebGL to the 2D cylinder. |
-| `revolver-model.js` | **The gun**: `window.DW_REVOLVER_MODEL = {parts, load, glb}` — a 2.6 MB GLB as base64 (3.46 MB file). Built by `design/tools/make_revolver_model.py`. sha256 `466c47d9245a00605114338c3751dce15e1cef6d597e29c270bc034394ab045f` |
+| `revolver-model.js` | **The gun**: `window.DW_REVOLVER_MODEL = {parts, load, glb}` — a 2.6 MB GLB as base64 (3.46 MB file). Built by `design/tools/make_revolver_model.py`. sha256 `f4755b5f216dcfb963bb29481cf376f40fb39e73b3c9de3a924c6577fa874608` |
 | `GLTFLoader.classic.js` | three r160.1 `examples/jsm/loaders/GLTFLoader.js` turned into a classic script (imports read from `window.THREE`, `toTrianglesDrawMode` copied in from `BufferGeometryUtils.js`, class put on `THREE.GLTFLoader`; nothing else changed). sha256 `555b265e309381f2b699937874b2707a7214e279497d6178570c58a900fe0f6b` |
 | `three.min.js` | three.js **r160.1** UMD build (`window.THREE`), vendored. |
 | `three.LICENSE.txt` | three.js MIT licence (copied from the package). |

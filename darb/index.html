@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="version" content="1.3.0">
 <title>درب الحروف</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Lalezar&display=swap" rel="stylesheet">
@@ -10,94 +11,202 @@
 :root {
   --ink: #12151f; --ink2: #1c2130; --ink3: #2a3145; --sand: #f2e8d5; --mute: #9aa3b8;
   --a: #ff5a4f; --b: #22c7a9; --gold: #ffc043; --safe: max(16px, env(safe-area-inset-left));
+  --a-edge: #b8392f; --b-edge: #138f78; --sand-edge: #c4b38f; --gold-edge: #c98a12;
 }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; }
-body { background: var(--ink); color: var(--sand); font: 400 17px/1.6 'IBM Plex Sans Arabic', Tahoma, sans-serif; overscroll-behavior: none; }
+body {
+  color: var(--sand); font: 400 17px/1.6 'IBM Plex Sans Arabic', Tahoma, sans-serif; overscroll-behavior: none;
+  background: radial-gradient(900px 520px at 100% 0%, rgb(255 90 79 / .09), transparent 70%),
+    radial-gradient(900px 520px at 0% 100%, rgb(34 199 169 / .09), transparent 70%), var(--ink);
+  background-attachment: fixed;
+}
 #app { min-height: 100dvh; display: flex; flex-direction: column; }
 h1, .display { font-family: 'Lalezar', 'IBM Plex Sans Arabic', Tahoma, sans-serif; font-weight: 400; }
-button { font: inherit; color: inherit; border: 0; cursor: pointer; background: var(--ink3); border-radius: 12px; padding: 13px 18px; font-weight: 600; touch-action: manipulation; }
+button {
+  font: inherit; color: inherit; border: 0; cursor: pointer; background: var(--ink3); border-radius: 14px; padding: 13px 18px;
+  font-weight: 700; touch-action: manipulation; box-shadow: 0 4px 0 rgb(0 0 0 / .35); transition: transform .08s, box-shadow .08s, filter .15s;
+}
+button:active { transform: translateY(3px); box-shadow: 0 1px 0 rgb(0 0 0 / .35); }
+button:hover { filter: brightness(1.07); }
 button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-button.primary { background: var(--gold); color: var(--ink); }
-button.ta { background: var(--a); color: #fff; } button.tb { background: var(--b); color: var(--ink); }
-button.ghost { background: none; color: var(--mute); padding: 8px 10px; }
-input { font: inherit; width: 100%; padding: 13px 14px; border-radius: 12px; border: 2px solid var(--ink3); background: var(--ink2); color: var(--sand); }
+button.primary { background: var(--gold); color: var(--ink); box-shadow: 0 4px 0 var(--gold-edge); }
+button.ta { background: var(--a); color: #fff; box-shadow: 0 4px 0 var(--a-edge); }
+button.tb { background: var(--b); color: var(--ink); box-shadow: 0 4px 0 var(--b-edge); }
+button.ghost { background: none; color: var(--mute); padding: 8px 10px; box-shadow: none; font-weight: 600; }
+button.ghost:active { transform: none; }
+input { font: inherit; width: 100%; padding: 13px 14px; border-radius: 12px; border: 2px solid var(--ink3); background: var(--ink2); color: var(--sand); transition: border-color .2s; }
+input:focus { border-color: var(--gold); }
 label { display: block; font-weight: 600; margin-bottom: 6px; }
 .page { width: 100%; max-width: 460px; margin: auto; padding: 28px var(--safe); display: flex; flex-direction: column; gap: 16px; }
-.brand { font-size: 62px; line-height: 1.1; color: var(--gold); }
+.brand { font-size: 62px; line-height: 1.1; color: var(--gold); text-shadow: 0 4px 0 rgb(0 0 0 / .35); }
 .mute { color: var(--mute); }
 .row { display: flex; gap: 10px; } .row > * { flex: 1; }
 .err { color: var(--a); font-weight: 600; min-height: 1.6em; }
+.dots::after { content: '…'; display: inline-block; animation: dots 1.2s steps(4) infinite; width: 1.2em; overflow: hidden; vertical-align: bottom; }
+@keyframes dots { from { width: 0; } }
 
 .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px var(--safe); }
 .code { font-weight: 700; letter-spacing: 3px; direction: ltr; }
 .score { display: flex; gap: 8px; align-items: center; font-weight: 700; flex-wrap: wrap; }
 .chip { padding: 2px 11px; border-radius: 99px; color: var(--ink); max-width: 44vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chip.t0 { background: var(--a); color: #fff; } .chip.t1 { background: var(--b); }
+.chip.pop { animation: pop .35s cubic-bezier(.3, 1.6, .5, 1); }
 
+/* اللوحة: كل خانة لها حافة تحتها عشان تبان مثل قطعة */
 .board { display: block; width: 100%; margin: auto; touch-action: manipulation; }
 .board text { font-family: 'Lalezar', Tahoma, sans-serif; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-.board .hex { stroke: var(--ink); stroke-width: 3; transition: fill .25s; }
+.board .cell { transform-box: fill-box; transform-origin: center; }
+.board .hex, .board .edge { stroke: var(--ink); stroke-width: 3; }
+.board .hex { transition: fill .3s; }
 .board .tap { cursor: pointer; }
-.board .now { animation: pulse 1s infinite alternate; }
-.board .route { stroke: var(--gold); stroke-width: 7; }
+.board .tap:hover .hex { filter: brightness(1.08); }
+.board .now .hex { animation: pulse .9s infinite alternate; }
+.board .route .hex { stroke: var(--gold); stroke-width: 6; }
+.board .claim { animation: claim .6s cubic-bezier(.3, 1.6, .5, 1); }
+.board .hop { animation: hop .7s calc(var(--d) * 1ms) both cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes pulse { to { fill: var(--gold); } }
+@keyframes claim { from { transform: scale(.5) rotate(-12deg); } }
+@keyframes hop { 45% { transform: translateY(-16px) scale(1.1); } }
+@keyframes pop { from { transform: scale(.6); opacity: 0; } }
 
+/* جوال الحكم */
 .judge { flex: 1; width: 100%; max-width: 620px; margin: 0 auto; padding: 4px var(--safe) 24px; display: flex; flex-direction: column; gap: 14px; }
-.letter { font-size: 76px; line-height: 1; color: var(--gold); text-align: center; }
-.qbox { background: var(--ink2); border-radius: 16px; padding: 18px; font-size: 22px; font-weight: 600; }
-.abox { background: var(--sand); color: var(--ink); border-radius: 16px; padding: 12px 18px; font-size: 26px; font-weight: 700; text-align: center; }
+.letter { width: 92px; height: 92px; margin: 0 auto; display: grid; place-items: center; border-radius: 50%; background: var(--gold); color: var(--ink); font-size: 60px; line-height: 1; box-shadow: 0 6px 0 var(--gold-edge); }
+.qbox { background: var(--ink2); border-radius: 18px; padding: 18px; font-size: 22px; font-weight: 600; border: 1px solid rgb(255 255 255 / .05); }
+.abox { background: var(--sand); color: var(--ink); border-radius: 18px; padding: 12px 18px; font-size: 26px; font-weight: 700; text-align: center; box-shadow: 0 5px 0 var(--sand-edge); }
 .abox small { display: block; font-size: 13px; font-weight: 600; opacity: .65; }
 .status { text-align: center; font-size: 20px; font-weight: 700; min-height: 1.6em; }
-.verdict button { padding: 22px 10px; font-size: 25px; font-weight: 700; }
-.ok { background: var(--b); color: var(--ink); } .no { background: var(--a); color: #fff; }
+.verdict button { padding: 22px 10px; font-size: 27px; }
+.ok { background: var(--b); color: var(--ink); box-shadow: 0 5px 0 var(--b-edge) !important; } .no { background: var(--a); color: #fff; box-shadow: 0 5px 0 var(--a-edge) !important; }
+.hint { text-align: center; font-size: 15px; }
+.reveal-btn { background: none; border: 2px solid var(--gold); color: var(--gold); box-shadow: none; padding: 11px 14px; }
+.jboard { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 0 var(--safe) 18px; max-width: 760px; width: 100%; margin: 0 auto; }
+.jboard .board { margin: 0; }
 
-.bellzone { flex: 1; display: flex; align-items: center; justify-content: center; padding: 12px var(--safe) 26px; }
-.bell { width: min(70vw, 42dvh); aspect-ratio: 1; border-radius: 50%; font: 400 44px/1.25 'Lalezar', Tahoma, sans-serif; background: var(--ink3); color: var(--mute); padding: 18px; user-select: none; -webkit-user-select: none; touch-action: none; }
-.bell.live { color: #fff; background: var(--tc); box-shadow: 0 12px 0 color-mix(in srgb, var(--tc) 60%, black); }
-.bell.live:active { transform: translateY(9px); box-shadow: 0 3px 0 color-mix(in srgb, var(--tc) 60%, black); }
-.bell.mine { background: var(--gold); color: var(--ink); }
+/* جوال اللاعب: الجرس */
+.bellzone { flex: 1; display: flex; align-items: center; justify-content: center; padding: 12px var(--safe) 30px; }
+.bell { width: min(70vw, 42dvh); aspect-ratio: 1; border-radius: 50%; font: 400 44px/1.25 'Lalezar', Tahoma, sans-serif; background: var(--ink3); color: var(--mute); padding: 18px; user-select: none; -webkit-user-select: none; touch-action: none; box-shadow: 0 10px 0 rgb(0 0 0 / .35); }
+.bell.live { color: #fff; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--tc) 80%, white), var(--tc) 60%); box-shadow: 0 12px 0 color-mix(in srgb, var(--tc) 60%, black), 0 0 0 0 var(--tc); animation: ready 1.6s infinite; }
+.bell.live:active { transform: translateY(9px); box-shadow: 0 3px 0 color-mix(in srgb, var(--tc) 60%, black); animation: none; }
+.bell.mine { background: var(--gold); color: var(--ink); box-shadow: 0 12px 0 var(--gold-edge); animation: pop .3s cubic-bezier(.3, 1.6, .5, 1); }
 .bell small { display: block; font-size: 22px; }
+@keyframes ready { 70% { box-shadow: 0 12px 0 color-mix(in srgb, var(--tc) 60%, black), 0 0 0 22px transparent; } }
 
-.tv { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 22px; padding: 22px; min-height: 100dvh; }
-.tv .board { max-height: calc(100dvh - 160px); }
-.side { display: flex; flex-direction: column; gap: 14px; justify-content: center; }
-.team { border-radius: 16px; padding: 12px 18px; color: #fff; }
-.team.t0 { background: var(--a); } .team.t1 { background: var(--b); color: var(--ink); }
-.team b { font: 400 30px/1.3 'Lalezar', Tahoma, sans-serif; display: block; overflow-wrap: anywhere; }
-.team span { font-size: 14px; font-weight: 600; }
-.team i { font: 400 44px/1 'Lalezar', Tahoma, sans-serif; float: left; }
-.qr { background: #fff; border-radius: 14px; padding: 8px; width: 100%; max-width: 250px; margin: 0 auto; display: block; image-rendering: pixelated; }
-.tvq { display: flex; align-items: center; gap: 18px; background: var(--ink2); border-radius: 16px; padding: 14px 22px; }
-.tvq span { flex: none; display: grid; place-items: center; width: 92px; height: 92px; border-radius: 50%; background: var(--gold); color: var(--ink); font-size: 60px; line-height: 1; }
-.tvq p { font-size: clamp(20px, 2.4vw, 34px); font-weight: 700; line-height: 1.45; }
-.side .row button { flex: 1; }
-.tvbuzz { position: fixed; inset: auto 0 0 0; padding: 26px; text-align: center; font-size: 62px; line-height: 1.2; color: var(--ink); animation: rise .18s ease-out; }
-.tvbuzz.t0 { background: var(--a); color: #fff; } .tvbuzz.t1 { background: var(--b); }
-@keyframes rise { from { transform: translateY(100%); } }
+/* الشاشة (تلفزيون أو كمبيوتر) */
+.tv { height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 22vw, 410px); gap: 26px; padding: 24px 28px; overflow: hidden; }
+.stage { display: flex; flex-direction: column; gap: 18px; min-height: 0; }
+.boardwrap { flex: 1; min-height: 0; display: flex; }
+.boardwrap .board { width: 100%; height: 100%; filter: drop-shadow(0 14px 24px rgb(0 0 0 / .45)); }
+.qcard { min-height: 136px; display: flex; align-items: center; gap: 22px; background: linear-gradient(180deg, #212739, var(--ink2)); border-radius: 22px; padding: 16px 24px; border: 1px solid rgb(255 255 255 / .06); box-shadow: 0 8px 0 rgb(0 0 0 / .25); }
+.qcard > span { flex: none; display: grid; place-items: center; width: 100px; height: 100px; border-radius: 50%; background: var(--gold); color: var(--ink); font-size: 64px; line-height: 1; box-shadow: 0 6px 0 var(--gold-edge); }
+.qcard.idle > span { background: var(--ink3); color: var(--mute); box-shadow: 0 6px 0 rgb(0 0 0 / .3); }
+.qcard > div { flex: 1; min-width: 0; }
+.qcard p { font-size: clamp(22px, 2.2vw, 40px); font-weight: 700; line-height: 1.4; }
+.qcard.idle p { color: var(--mute); font-weight: 600; }
+.qcard.fresh { animation: slide .45s cubic-bezier(.2, 1.2, .4, 1); }
+@keyframes slide { from { transform: translateY(-14px); opacity: 0; } }
+.reveal { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; animation: pop .45s cubic-bezier(.3, 1.6, .5, 1); }
+.reveal b { background: var(--sand); color: var(--ink); border-radius: 14px; padding: 2px 18px; font-size: clamp(22px, 2vw, 36px); box-shadow: 0 4px 0 var(--sand-edge); }
+.reveal small { font-size: 18px; font-weight: 700; }
+.reveal .chip { font-size: clamp(16px, 1.3vw, 22px); padding: 4px 16px; max-width: none; }
+.side { display: flex; flex-direction: column; gap: 16px; justify-content: center; min-height: 0; }
+.side .brand { font-size: clamp(40px, 3.2vw, 60px); text-align: center; }
+.team { border-radius: 20px; padding: 14px 20px; color: #fff; display: flex; align-items: center; gap: 12px; transition: box-shadow .3s, transform .3s; }
+.team.t0 { background: linear-gradient(135deg, var(--a), #e8473d); box-shadow: 0 6px 0 var(--a-edge); }
+.team.t1 { background: linear-gradient(135deg, var(--b), #1cb397); color: var(--ink); box-shadow: 0 6px 0 var(--b-edge); }
+.team.hot { transform: scale(1.04); outline: 4px solid var(--gold); outline-offset: 3px; }
+.team > div { flex: 1; min-width: 0; }
+.team b { font: 400 clamp(26px, 2vw, 36px)/1.3 'Lalezar', Tahoma, sans-serif; display: block; overflow-wrap: anywhere; }
+.team span { font-size: 15px; font-weight: 600; opacity: .92; }
+.team i { font: 400 clamp(48px, 3.6vw, 68px)/1 'Lalezar', Tahoma, sans-serif; font-style: normal; }
+.qrcard { background: #fff; color: var(--ink); border-radius: 20px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 2px; box-shadow: 0 6px 0 rgb(0 0 0 / .3); }
+.qrcard b { font-size: 16px; }
+.qrcard .code { font: 400 30px/1.1 'Lalezar', Tahoma, sans-serif; }
+.qr { width: 100%; max-width: 250px; display: block; image-rendering: pixelated; }
+.side .tools { justify-content: center; }
+.side .tools button { flex: none; }
 
-.overlay { position: fixed; inset: 0; background: rgb(10 12 20 / .92); display: flex; align-items: center; justify-content: center; padding: var(--safe); z-index: 5; }
+/* لحظة الجرس على الشاشة */
+.buzzer { position: fixed; inset: 0; display: grid; place-items: center; background: rgb(10 12 20 / .55); backdrop-filter: blur(3px); z-index: 4; animation: fade .2s; }
+.buzzer > div { min-width: min(720px, 80vw); border-radius: 36px; padding: 30px 56px 34px; text-align: center; color: #fff; background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--tc) 75%, white), var(--tc) 55%); box-shadow: 0 14px 0 color-mix(in srgb, var(--tc) 60%, black), 0 30px 80px rgb(0 0 0 / .5); animation: pop .4s cubic-bezier(.3, 1.6, .5, 1); }
+.buzzer.t1 > div { color: var(--ink); }
+.buzzer .who { font-size: clamp(64px, 7vw, 130px); line-height: 1.15; overflow-wrap: anywhere; }
+.buzzer .tm { font-size: clamp(22px, 1.8vw, 32px); font-weight: 700; }
+.ring { width: 150px; height: 150px; margin: 0 auto 6px; position: relative; }
+.ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 10; }
+.ring .track { stroke: rgb(0 0 0 / .18); }
+.ring .run { stroke: currentColor; stroke-linecap: round; stroke-dasharray: 339.3; animation: drain linear forwards; }
+.ring > b { position: absolute; inset: 0; display: grid; place-items: center; font: 400 70px/1 'Lalezar', Tahoma, sans-serif; }
+.ring > i { position: absolute; top: -8px; left: -8px; font-size: 44px; font-style: normal; animation: ding .5s ease-in-out 2; transform-origin: 50% 10%; }
+@keyframes drain { to { stroke-dashoffset: 339.3; } }
+@keyframes ding { 25% { transform: rotate(18deg); } 75% { transform: rotate(-18deg); } }
+@keyframes fade { from { opacity: 0; } }
+
+/* الفوز */
+.winbar { min-height: 136px; display: flex; flex-direction: column; justify-content: center; align-items: center; border-radius: 22px; padding: 10px 24px; text-align: center; color: #fff; animation: pop .5s cubic-bezier(.3, 1.6, .5, 1); }
+.winbar.t0 { background: linear-gradient(135deg, var(--a), #e8473d); box-shadow: 0 8px 0 var(--a-edge); }
+.winbar.t1 { background: linear-gradient(135deg, var(--b), #1cb397); box-shadow: 0 8px 0 var(--b-edge); color: var(--ink); }
+.winbar .win { font-size: clamp(54px, 5vw, 92px); line-height: 1.1; color: inherit; text-shadow: 0 4px 0 rgb(0 0 0 / .2); }
+.winbar p { font-size: clamp(18px, 1.5vw, 26px); font-weight: 700; }
+.confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 6; }
+.confetti i { position: absolute; top: -30px; left: var(--x); width: 12px; height: 18px; border-radius: 3px; background: var(--c); animation: fall var(--t) linear var(--d) 2 both; }
+.confetti i.o { width: 13px; height: 13px; border-radius: 50%; }
+@keyframes fall { to { transform: translate(var(--w), 110vh) rotate(var(--r)); } }
+
+/* الشاشة قبل البداية */
+.lobby { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 30px var(--safe); display: flex; flex-direction: column; justify-content: center; gap: 22px; text-align: center; }
+.lobby .brand { font-size: clamp(52px, 5vw, 86px); }
+.lobbygrid { display: grid; grid-template-columns: minmax(260px, 360px) 1fr; gap: 28px; align-items: stretch; }
+.qrbig { background: #fff; color: var(--ink); border-radius: 26px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 4px; box-shadow: 0 8px 0 rgb(0 0 0 / .3); }
+.qrbig .qr { max-width: 300px; }
+.qrbig .code { font: 400 40px/1.1 'Lalezar', Tahoma, sans-serif; }
+.qrbig p { font-weight: 700; }
+.rosters { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.roster { border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 12px; background: var(--ink2); border-top: 8px solid var(--tc); box-shadow: 0 8px 0 rgb(0 0 0 / .25); }
+.roster h2 { font: 400 clamp(30px, 2.4vw, 42px)/1.2 'Lalezar', Tahoma, sans-serif; color: var(--tc); }
+.roster h2 small { font-size: .6em; color: var(--mute); }
+.roster .people { flex: 1; align-content: flex-start; }
+.roster .people .chip { font-size: 19px; padding: 4px 14px; }
+.steps { display: flex; flex-direction: column; gap: 8px; text-align: start; font-weight: 600; }
+.steps li { list-style: none; display: flex; gap: 10px; align-items: center; }
+.steps li b { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: var(--ink); }
+
+.overlay { position: fixed; inset: 0; background: rgb(10 12 20 / .88); display: flex; align-items: center; justify-content: center; padding: var(--safe); z-index: 5; animation: fade .25s; }
 .card { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 14px; text-align: center; }
-.win { font-size: 58px; line-height: 1.2; color: var(--gold); overflow-wrap: anywhere; }
+.card .win { font-size: 58px; line-height: 1.2; overflow-wrap: anywhere; }
 .people { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; min-height: 34px; }
+.sheet { position: fixed; inset: 0; z-index: 8; background: rgb(10 12 20 / .7); display: flex; align-items: flex-end; justify-content: center; padding: var(--safe); animation: fade .15s; }
+.sheet > div { width: 100%; max-width: 440px; background: var(--ink2); border-radius: 24px; padding: 22px; display: flex; flex-direction: column; gap: 16px; text-align: center; font-size: 20px; font-weight: 700; border: 1px solid rgb(255 255 255 / .08); animation: up .25s cubic-bezier(.2, 1.2, .4, 1); margin-bottom: 10px; }
+@keyframes up { from { transform: translateY(40px); opacity: 0; } }
 #net { position: fixed; top: 0; inset-inline: 0; background: var(--a); color: #fff; text-align: center; font-weight: 700; padding: 5px; z-index: 9; }
 #net[hidden] { display: none; }
-@media (max-width: 760px) { .tv { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+.soundpill { position: fixed; bottom: 14px; inset-inline-start: 14px; z-index: 7; font-size: 15px; padding: 8px 14px; background: var(--ink3); }
+@media (max-width: 760px) {
+  .tv { grid-template-columns: 1fr; height: auto; min-height: 100dvh; overflow: visible; }
+  .boardwrap .board { height: auto; }
+  .lobbygrid, .rosters { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .confetti { display: none; } }
 </style>
 </head>
 <body>
 <div id="net" role="status" hidden>انقطع الاتصال، جاري إعادة المحاولة…</div>
 <main id="app"></main>
-<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="qr.js"></script>
-<script src="bank.js"></script>
-<script src="logic.js"></script>
+<script src="mqtt.min.js?v=1.3.0"></script>
+<script src="qr.js?v=1.3.0"></script>
+<script src="bank.js?v=1.3.0"></script>
+<script src="logic.js?v=1.3.0"></script>
+<script src="sfx.js?v=1.3.0"></script>
 <script>
 // السيرفر: الشاشة تختاره (pickBroker في logic.js) ورقمه يمشي في الروابط ?b= ، والجوالات تقراه من الرابط
 let BI = OLD_BROKER;
+// The screen re-sends its state every BEAT ms. A phone that hears nothing for QUIET ms looks for the room on the other
+// brokers (the screen moves there after MOVE ms offline). One-off times for one public broker going down mid-game.
+const BEAT = 8000, QUIET = 20000, MOVE = 12000;
 const topic = (code, x) => `darb-huruf/v1/${code}/${x}`;
-const app = document.getElementById('app');
+const app = document.getElementById('app'), net = document.getElementById('net');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
@@ -111,6 +220,7 @@ const newId = () => randomText(16, 'abcdefghijklmnopqrstuvwxyz0123456789');
 const SITE = location.protocol === 'file:' ? 'https://abdalruhman7.github.io/darb-al-huruf/' : location.origin + location.pathname;
 const joinUrl = code => `${SITE}?r=${code}&b=${BI}`;
 const qrImg = text => { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createDataURL(8, 2); };
+const play = k => window.sfx?.(k);
 
 // العدادات تتحدث هنا بدون إعادة رسم الشاشة، عشان ما يتقطع ضغط الجرس.
 const cd = end => end > Date.now() ? `<span data-end="${end}" aria-hidden="true">${Math.ceil((end - Date.now()) / 1000)}</span>` : '';
@@ -126,67 +236,90 @@ setInterval(() => {
 }, 200);
 const localClock = v => { const t = Date.now(); return { answer: t + (+v.answerLeft || 0), ban: [0, 1].map(i => t + (+v.banLeft?.[i] || 0)) }; };
 
-let audio;
-addEventListener('pointerdown', () => { audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); });
-const SFX = {
-  buzz: [[880, .45]],
-  ok: [[660, .12], [880, .28]],
-  no: [[196, .5]],
-  time: [[440, .15], [330, .15], [220, .4]],
-  win: [[523, .13], [659, .13], [784, .13], [1047, .6]],
-};
-function play(k) {
-  if (!audio || !Object.hasOwn(SFX, k)) return;
-  let t = audio.currentTime;
-  for (const [freq, dur] of SFX[k]) {
-    const o = audio.createOscillator(), g = audio.createGain();
-    o.frequency.value = freq; o.type = k === 'no' ? 'sawtooth' : 'triangle'; o.connect(g); g.connect(audio.destination);
-    g.gain.setValueAtTime(.5, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
-    o.start(t); o.stop(t + dur);
-    t += dur;
-  }
-}
 function keepAwake() {
   const lock = () => navigator.wakeLock?.request('screen').catch(() => {});
   lock(); document.addEventListener('visibilitychange', () => { if (!document.hidden) lock(); });
 }
+// سؤال تأكيد داخل الصفحة: confirm() حق المتصفح يوقف الصفحة كلها، فالشاشة ما تسمع الجرس وهو مفتوح.
+function ask(text, yes) {
+  document.querySelector('.sheet')?.remove();
+  const el = document.createElement('div');
+  el.className = 'sheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+  el.innerHTML = `<div><p>${esc(text)}</p><div class="row"><button class="no" id="sheetYes">${esc(yes)}</button><button id="sheetNo">لا، رجوع</button></div></div>`;
+  document.body.append(el);
+  return new Promise(res => {
+    const done = v => { el.remove(); res(v); };
+    el.querySelector('#sheetYes').onclick = () => done(true);
+    el.querySelector('#sheetNo').onclick = () => done(false);
+    el.onclick = e => { if (e.target === el) done(false); };
+    el.querySelector('#sheetNo').focus();
+  });
+}
+function celebrate(colors) {
+  document.querySelector('.confetti')?.remove();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const el = document.createElement('div'); el.className = 'confetti'; el.setAttribute('aria-hidden', 'true');
+  const r = (a, b) => (a + Math.random() * (b - a)).toFixed(2);
+  el.innerHTML = Array.from({ length: 70 }, (_, i) => `<i class="${i % 3 ? '' : 'o'}" style="--x:${r(0, 100)}%;--c:${colors[i % colors.length]};--t:${r(2.6, 4.2)}s;--d:${r(0, 1.6)}s;--w:${r(-80, 80)}px;--r:${r(-540, 540)}deg"></i>`).join('');
+  document.body.append(el);
+  setTimeout(() => el.remove(), 10000);
+}
+const teamColors = t => t === 1 ? ['var(--b)', '#7ff0d9', 'var(--gold)', 'var(--sand)'] : ['var(--a)', '#ffb3ac', 'var(--gold)', 'var(--sand)'];
+
 function connect(onConnect, onMessage) {
   if (typeof mqtt === 'undefined') { app.innerHTML = '<div class="page"><h1 class="brand">ما فيه نت</h1><p>اللعبة تحتاج إنترنت. تأكد من الاتصال وحدّث الصفحة.</p></div>'; return null; }
-  const net = document.getElementById('net');
   const c = mqtt.connect(BROKERS[BI], { clientId: 'darb_' + newId(), reconnectPeriod: 1000, connectTimeout: 8000 });
   c.on('connect', () => { net.hidden = true; onConnect(c); });
-  c.on('offline', () => { net.hidden = false; });
+  c.on('offline', () => { net.textContent = 'انقطع الاتصال، جاري إعادة المحاولة…'; net.hidden = false; });
   c.on('close', () => { net.hidden = false; });
   c.on('error', () => {});
   c.on('message', (_, raw) => { let d; try { d = JSON.parse(raw.toString()); } catch { return; } if (d && typeof d === 'object') onMessage(d); });
   return c;
 }
+// Quick pass first; on a slow line (seen here: 7-24 s to connect) a patient pass; then any broker that at least delivers
+// live messages (phones ask the screen for the state, so retained messages are a speed-up, not a must).
+const findBroker = async () => {
+  const c = (url, o) => mqtt.connect(url, o), slow = { connect: 15000, probe: 8000 };
+  for (const t of [undefined, slow, { ...slow, live: true }]) { const i = await pickBroker(c, BROKERS, t); if (i >= 0) return i; }
+  return -1;
+};
+const drop = c => { try { c.removeAllListeners(); c.on('error', () => {}); c.end(true); } catch {} };
 
 // ---------- اللوحة ----------
-function boardSvg(v, tappable) {
-  const R = 50, w = Math.sqrt(3) * R, pad = R * .95;
-  const W = w * (N + .5) + pad * 2, H = 1.5 * R * (N - 1) + 2 * R + pad * 2;
+// anim: { claim: رقم الخانة اللي توها انأخذت، hop: الدرب الفايز يتنطط خانة خانة }
+function boardSvg(v, tappable, anim = {}) {
+  const R = 50, w = Math.sqrt(3) * R, pad = R * .95, E = 6;
+  const W = w * (N + .5) + pad * 2, H = 1.5 * R * (N - 1) + 2 * R + pad * 2 + E;
   const inset = R * .42;
   const corners = (x, y) => [0, 1, 2, 3, 4, 5].map(k => { const a = Math.PI / 3 * k + Math.PI / 6; return `${(x + R * .97 * Math.cos(a)).toFixed(1)},${(y + R * .97 * Math.sin(a)).toFixed(1)}`; }).join(' ');
-  const route = new Set(Array.isArray(v.path) ? v.path : []);
+  const route = Array.isArray(v.path) ? v.path : [];
   let cells = '';
   v.cells.forEach((c, i) => {
     const r = Math.floor(i / N), col = i % N;
     const x = pad + w / 2 + w * col + (r % 2 ? w / 2 : 0), y = pad + R + 1.5 * R * r;
     const fill = c.o === 0 ? 'var(--a)' : c.o === 1 ? 'var(--b)' : 'var(--sand)';
+    const edge = c.o === 0 ? 'var(--a-edge)' : c.o === 1 ? 'var(--b-edge)' : 'var(--sand-edge)';
     const color = c.o === 0 ? '#fff' : 'var(--ink)';
-    const cls = `hex${tappable ? ' tap' : ''}${v.cur === i ? ' now' : ''}${route.has(i) ? ' route' : ''}`;
-    cells += `<polygon class="${cls}" data-i="${i}" fill="${fill}" points="${corners(x, y)}"/><text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${R * 1.05}" fill="${color}">${esc(c.l)}</text>`;
+    const step = route.indexOf(i);
+    const cls = `cell${tappable ? ' tap' : ''}${v.cur === i ? ' now' : ''}${step >= 0 ? ' route' : ''}${step >= 0 && anim.hop ? ' hop' : ''}${anim.claim === i ? ' claim' : ''}`;
+    cells += `<g class="${cls}" data-i="${i}"${step >= 0 ? ` style="--d:${(route.length - 1 - step) * 110}"` : ''}><polygon class="edge" fill="${edge}" points="${corners(x, y + E)}"/><polygon class="hex" data-i="${i}" fill="${fill}" points="${corners(x, y)}"/><text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${R * 1.05}" fill="${color}">${esc(c.l)}</text></g>`;
   });
   return `<svg class="board" viewBox="0 0 ${W.toFixed(1)} ${H.toFixed(1)}" role="img" aria-label="لوحة الحروف">
     <polygon fill="var(--b)" points="0,0 ${W},0 ${W / 2},${H / 2}"/><polygon fill="var(--b)" points="0,${H} ${W},${H} ${W / 2},${H / 2}"/>
     <polygon fill="var(--a)" points="0,0 0,${H} ${W / 2},${H / 2}"/><polygon fill="var(--a)" points="${W},0 ${W},${H} ${W / 2},${H / 2}"/>
-    <rect x="${inset}" y="${inset}" width="${W - inset * 2}" height="${H - inset * 2}" fill="var(--ink2)"/>${cells}</svg>`;
+    <rect x="${inset}" y="${inset}" width="${W - inset * 2}" height="${H - inset * 2}" rx="${R * .3}" fill="var(--ink2)"/>${cells}</svg>`;
+}
+// Animate only on the first drawing after a letter was taken (redraws for other reasons stay calm). -1 = first view.
+function animFor(v, last) {
+  if (last.fx === -1 || !v.fx || v.fx.n === last.fx) { last.fx = v.fx?.n ?? 0; return {}; }
+  last.fx = v.fx.n;
+  return { claim: (v.fx.k === 'ok' || v.fx.k === 'win') ? v.last : null, hop: v.fx.k === 'win', fresh: v.fx.k };
 }
 const peopleHtml = (players, teams) => players.length
   ? players.map(p => `<span class="chip t${p.team === 1 ? 1 : 0}" title="${esc(teams[p.team])}">${esc(p.name)}</span>`).join('')
   : '<span class="mute">ما أحد دخل للحين</span>';
 const scoreHtml = v => `<div class="score"><span class="chip t0">${esc(v.teams[0])} ${+v.rounds[0] || 0}</span><span class="chip t1">${esc(v.teams[1])} ${+v.rounds[1] || 0}</span></div>`;
+const DIR = ['يوصل يمين ويسار', 'يوصل فوق وتحت'];
 
 // ---------- الشاشة (كمبيوتر أو تلفزيون): تشغل اللعبة وتعرض اللوحة والسؤال ----------
 const judgeUrl = (code, key) => `${SITE}?j=${code}&k=${key}&b=${BI}`;
@@ -194,11 +327,11 @@ function screen() {
   keepAwake();
   let saved = store.get('darb-screen');
   if (saved && (!saved.s?.key || (saved.s.cells.length && saved.s.cells.length !== N * N))) saved = null;
-  // a running game stays on its broker (a game saved before ?b= existed was on the old one)
+  // a running game stays on its broker (a game saved before ?b= existed was on the old one); it moves only if that one dies
   if (saved) return runScreen(saved, Number.isInteger(saved.b) && saved.b < BROKERS.length ? saved.b : OLD_BROKER);
   if (typeof mqtt === 'undefined') return connect();
-  app.innerHTML = '<div class="page" style="text-align:center"><h1 class="brand">درب الحروف</h1><p class="mute">نجهّز اللعبة…</p></div>';
-  pickBroker((url, o) => mqtt.connect(url, o)).then(i => {
+  app.innerHTML = '<div class="page" style="text-align:center"><h1 class="brand">درب الحروف</h1><p class="mute dots">نجهّز اللعبة</p></div>';
+  findBroker().then(i => {
     if (i >= 0) return runScreen(null, i);
     app.innerHTML = '<div class="page" style="text-align:center"><h1 class="brand">درب الحروف</h1><p>السيرفرات مشغولة، جرّب بعد شوي</p><button class="primary" id="again">جرّب مرة ثانية</button></div>';
     document.getElementById('again').onclick = () => location.reload();
@@ -208,30 +341,55 @@ function runScreen(saved, bi) {
   BI = bi;
   const code = saved?.code || newCode();
   const s = saved?.s || newGame(['الصقور', 'الذيابة'], newId());
-  let heardFx = s.fx.n, askJudge = !s.judge;
-  let needT = 0;
-  const client = connect(c => { c.subscribe(topic(code, 'in')); commit(); }, d => {
+  let doneCmds = [], heardFx = s.fx.n, askJudge = !s.judge, needT = 0, client, downSince = 0, moving = false, lastTick = 0, qFresh = false;
+  const last = { fx: -1 };
+  const onMessage = d => {
     // a phone just connected: send the state again, live (it may not get the retained copy). Bursts share one send.
     if (d.k === 'need') { needT ||= setTimeout(() => { needT = 0; publishState(); }, 150); return; }
     if (d.k === 'join' && join(s, d)) commit();
     else if (d.k === 'buzz' && buzz(s, d.id)) commit();
     else if (d.k === 'cmd') {
+      if (typeof d.m === 'string') { if (doneCmds.includes(d.m)) return; doneCmds = [...doneCmds.slice(-99), d.m]; } // QoS 1 may deliver twice
       if (d.op === 'end' && d.key === s.key) return reset();
       if (command(s, d, LETTER_BANK)) { if (d.op === 'hello') askJudge = false; commit(); }
     }
-  });
-  if (!client) return;
-  setInterval(() => { if (expire(s)) commit(); }, 100);
+  };
+  const open = () => {
+    // QoS 1: the broker re-sends a bell or a judge order it could not hand over at once (seen lost on a slow line)
+    client = connect(c => { downSince = 0; c.subscribe(topic(code, 'in'), { qos: 1 }); commit(); }, onMessage);
+    client?.on('close', () => { downSince ||= Date.now(); });
+    return client;
+  };
+  if (!open()) return;
+  // the broker died mid-game: take the first one that passes the self-test. Phones find the room there by themselves.
+  setInterval(async () => {
+    if (client?.connected) downSince = 0;
+    if (!downSince || moving || Date.now() - downSince < MOVE) return;
+    moving = true; net.textContent = 'السيرفر واقف، ننقل اللعبة لسيرفر ثاني…'; net.hidden = false;
+    const i = await findBroker();
+    moving = false;
+    if (client.connected) { downSince = 0; net.hidden = true; return; } // it came back by itself meanwhile
+    if (i < 0 || i === BI) { downSince = Date.now(); return; } // none better yet: the client keeps retrying its own
+    drop(client); BI = i; downSince = 0; open(); draw();
+  }, 2000);
+  setInterval(() => publishState(), BEAT);
+  setInterval(() => {
+    if (expire(s)) commit();
+    // the last 3 seconds of an answer tick on the TV
+    const left = s.phase === 'buzzed' ? Math.ceil((s.answerEnd - Date.now()) / 1000) : 0;
+    if (left >= 1 && left <= 3 && left !== lastTick) play('tick');
+    lastTick = left;
+  }, 100);
   onCountdownEnd = () => draw();
 
   function commit() {
-    if (s.fx.n !== heardFx) { heardFx = s.fx.n; play(s.fx.k); }
+    if (s.fx.n !== heardFx) { heardFx = s.fx.n; play(s.fx.k); qFresh = s.fx.k === 'pick'; }
     store.set('darb-screen', { code, s, b: BI });
     publishState();
     draw();
   }
   function publishState() {
-    if (!client.connected) return;
+    if (!client?.connected) return;
     client.publish(topic(code, 'state'), JSON.stringify(publicView(s)), { retain: true });
     // الجواب يروح لقناة الحكم بس، ومفتاحها ما يعرفه إلا اللي صوّر كود الحكم
     client.publish(topic(code, 'j/' + s.key), JSON.stringify({ q: s.q }), { retain: true });
@@ -241,42 +399,52 @@ function runScreen(saved, bi) {
     client.publish(topic(code, 'j/' + s.key), '', { retain: true });
     client.publish(topic(code, 'state'), '', { retain: true }, () => { client.end(); location.href = location.pathname; });
   }
+  const soundPill = () => window.sfx?.locked() ? '<button class="soundpill" id="sound">🔈 اضغط هنا لتشغيل الصوت</button>' : '';
+  const tools = '<div class="row tools"><button class="ghost" id="showJ">كود الحكم</button><button class="ghost" id="new">لعبة جديدة</button></div>';
 
   function draw() {
     const v = publicView(s), bind = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
-    const playerQr = (size = 250) => `<img class="qr" style="max-width:${size}px" src="${qrImg(joinUrl(code))}" alt="كود QR للاعبين"><div class="code display" style="font-size:34px;text-align:center">${code}</div>`;
+    const playerQr = cls => `<div class="${cls}"><img class="qr" src="${qrImg(joinUrl(code))}" alt="كود QR للاعبين"><div class="code">${code}</div>${cls === 'qrbig' ? '<p>امسح الكود بجوالك واختر فريقك</p>' : '<b>امسح وادخل</b>'}</div>`;
+    const count = t => v.players.filter(p => p.team === t).length;
 
     if (askJudge) {
-      app.innerHTML = `<div class="page" style="text-align:center">
+      app.innerHTML = `<div class="page" style="text-align:center;max-width:520px">
         <h1 class="brand">درب الحروف</h1>
-        <p style="font-size:20px;font-weight:700">الحكم يصوّر هالكود بجواله</p>
-        <img class="qr" src="${qrImg(judgeUrl(code, s.key))}" alt="كود QR للحكم">
-        <p class="mute">الحكم يبدأ اللعبة من جواله، ويشوف الأجوبة ويعطي النقاط. الأسئلة والحروف تطلع هنا على الشاشة.</p>
-        ${s.judge ? '<button id="hideJ">رجوع</button>' : ''}</div>`;
+        <div class="qrbig"><img class="qr" src="${qrImg(judgeUrl(code, s.key))}" alt="كود QR للحكم"><p>الحكم يصوّر هالكود بجواله</p></div>
+        <ol class="steps"><li><b>1</b>الحكم يمسح الكود ويصير جواله الريموت، والأجوبة تطلع عنده بس</li>
+          <li><b>2</b>اللاعبين يمسحون كود ثاني ويختارون فريقهم</li><li><b>3</b>الحكم يبدأ، والأسئلة والحروف تطلع هنا على الشاشة</li></ol>
+        ${s.judge ? '<button id="hideJ">رجوع</button>' : ''}</div>${soundPill()}`;
       bind('hideJ', () => { askJudge = false; draw(); });
       return;
     }
 
     if (s.phase === 'lobby') {
-      app.innerHTML = `<div class="page" style="text-align:center;max-width:560px">
-        <h1 class="display" style="font-size:38px">خل اللاعبين يمسحون الكود</h1>${playerQr()}
-        <div class="score" style="justify-content:center">${[0, 1].map(i => `<span class="chip t${i}">${esc(s.teams[i])}</span>`).join('')}</div>
-        <div class="people">${peopleHtml(v.players, s.teams)}</div>
-        <p class="status">الحكم يبدأ اللعبة من جواله</p>
-        <div class="row"><button class="ghost" id="showJ">كود الحكم</button><button class="ghost" id="new">لعبة جديدة</button></div></div>`;
+      app.innerHTML = `<div class="lobby"><h1 class="brand">درب الحروف</h1>
+        <div class="lobbygrid">${playerQr('qrbig')}
+          <div class="rosters">${[0, 1].map(t => `<div class="roster" style="--tc:var(--${t ? 'b' : 'a'})"><h2>${esc(s.teams[t])} <small>${count(t)}</small></h2>
+            <div class="people">${peopleHtml(v.players.filter(p => p.team === t), s.teams)}</div><span class="mute">${DIR[t]}</span></div>`).join('')}</div></div>
+        <p class="status dots">الحكم يبدأ اللعبة من جواله</p>${tools}</div>${soundPill()}`;
     } else {
-      const b = s.buzz, q = s.cur !== null && s.q;
-      const team = (i, dir) => `<div class="team t${i}"><i>${+s.rounds[i] || 0}</i><b>${esc(s.teams[i])}</b><span>${s.banUntil[i] > Date.now() ? `موقوف: ${cd(s.banUntil[i])}` : dir}</span></div>`;
-      app.innerHTML = `<div class="tv"><div style="display:flex;flex-direction:column;justify-content:center;gap:16px">
-          ${q ? `<div class="tvq"><span class="display">${esc(s.cells[s.cur].l)}</span><p>${esc(q.q)}</p></div>` : ''}
-          ${boardSvg(v, false)}</div>
-        <aside class="side">${team(0, 'يوصل يمين ويسار')}${team(1, 'يوصل فوق وتحت')}${playerQr(190)}
-          <div class="row"><button class="ghost" id="showJ">كود الحكم</button><button class="ghost" id="new">لعبة جديدة</button></div></aside></div>
-        ${b ? `<div class="tvbuzz display t${b.team === 1 ? 1 : 0}">🔔 ${esc(b.name)} ${cd(s.answerEnd)}</div>` : ''}
-        ${s.phase === 'won' ? `<div class="overlay"><div class="win display">فاز ${esc(s.teams[s.win])}!</div></div>` : ''}`;
+      const b = s.buzz, q = s.cur !== null && s.q, sh = s.shown, anim = animFor(v, last);
+      const team = t => `<div class="team t${t}${(b && b.team === t) || s.win === t ? ' hot' : ''}"><div><b>${esc(s.teams[t])}</b><span>${s.banUntil[t] > Date.now() ? `موقوف: ${cd(s.banUntil[t])}` : `${count(t)} لاعب · ${DIR[t]}`}</span></div><i>${+s.rounds[t] || 0}</i></div>`;
+      const credit = sh && (sh.team === null ? '<small class="mute">الحكم كشف الجواب</small>'
+        : `<span class="chip t${sh.team}">${sh.by ? `${esc(sh.by)} جاوبها` : `الحرف لـ ${esc(s.teams[sh.team])}`}</span>`);
+      let top;
+      if (s.phase === 'won') top = `<div class="winbar t${s.win}"><div class="win display">فاز ${esc(s.teams[s.win])}!</div><p>${esc(s.teams[0])} ${s.rounds[0]} · ${esc(s.teams[1])} ${s.rounds[1]} &nbsp;|&nbsp; الحكم يبدأ جولة جديدة من جواله</p></div>`;
+      else if (q) top = `<div class="qcard${qFresh ? ' fresh' : ''}"><span class="display">${esc(s.cells[s.cur].l)}</span><div><p>${esc(q.q)}</p>${s.phase === 'revealed' && sh ? `<div class="reveal"><small>الجواب</small><b>${esc(sh.a)}</b>${credit}</div>` : ''}</div></div>`;
+      else if (sh) top = `<div class="qcard"><span class="display">${esc(sh.l)}</span><div><p>${esc(sh.q)}</p><div class="reveal"><small>الجواب</small><b>${esc(sh.a)}</b>${credit}</div></div></div>`;
+      else top = '<div class="qcard idle"><span class="display">؟</span><div><p class="dots">الحكم يختار حرف</p></div></div>';
+      qFresh = false;
+      app.innerHTML = `<div class="tv"><section class="stage">${top}<div class="boardwrap">${boardSvg(v, false, anim)}</div></section>
+        <aside class="side"><div class="brand display">درب الحروف</div>${team(0)}${team(1)}${playerQr('qrcard')}${tools}</aside></div>
+        ${b ? `<div class="buzzer t${b.team === 1 ? 1 : 0}" style="--tc:var(--${b.team === 1 ? 'b' : 'a'})"><div>
+          <div class="ring"><svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="54"/><circle class="run" cx="60" cy="60" r="54" style="animation-duration:${ANSWER_MS}ms;animation-delay:-${Math.max(0, ANSWER_MS - (s.answerEnd - Date.now()))}ms"/></svg><b>${cd(s.answerEnd)}</b><i aria-hidden="true">🔔</i></div>
+          <div class="who display">${esc(b.name)}</div><div class="tm">${esc(s.teams[b.team])} · جاوب!</div></div></div>` : ''}${soundPill()}`;
+      if (anim.fresh === 'win') celebrate(teamColors(s.win));
     }
     bind('showJ', () => { askJudge = true; draw(); });
-    bind('new', () => { if (confirm('تبدأ لعبة جديدة؟ النتيجة بتنمسح.')) reset(); });
+    bind('new', async () => { if (await ask('تبدأ لعبة جديدة؟ النتيجة بتنمسح.', 'إيه، لعبة جديدة')) reset(); });
+    bind('sound', e => e.currentTarget.remove());
   }
   draw();
 }
@@ -285,33 +453,74 @@ function runScreen(saved, bi) {
 const validView = v => Array.isArray(v.teams) && Array.isArray(v.cells) && Array.isArray(v.players) && Array.isArray(v.rounds);
 // After subscribing, ask the screen for the state ("need"): it answers live, so this works even on a broker that keeps
 // no retained messages. Asked again every 3 s until a state arrives (the screen may not be on yet).
+// If the screen goes quiet (it beats every BEAT ms) it may have moved broker: ask on all the others at once.
+// Returns { connected, publish } for whatever broker is current.
 function follow(code, onView, onReady, extraTopic, onExtra) {
-  let seen = false;
+  let seen = false, heard = Date.now(), cur, scanning = false;
   const need = c => c.publish(topic(code, 'in'), JSON.stringify({ k: 'need' }));
-  const client = connect(c => { c.subscribe(extraTopic ? [topic(code, 'state'), extraTopic] : topic(code, 'state'), () => need(c)); onReady?.(c); },
-    v => { if (validView(v)) { seen = true; onView(v); } else if (onExtra && 'q' in v) onExtra(v); });
-  if (client) setInterval(() => { if (!seen && client.connected) need(client); }, 3000);
-  return client;
+  const open = () => {
+    cur = connect(c => { c.subscribe(extraTopic ? [topic(code, 'state'), extraTopic] : topic(code, 'state'), () => need(c)); onReady?.(c); },
+      v => { if (validView(v)) { seen = true; heard = Date.now(); onView(v); } else if (onExtra && 'q' in v) onExtra(v); });
+  };
+  open();
+  if (!cur) return null;
+  function scan() {
+    scanning = true;
+    const tries = BROKERS.map((url, i) => i === BI ? null : { i, c: mqtt.connect(url, { clientId: 'darb_' + newId(), reconnectPeriod: 0, connectTimeout: 14000 }) }).filter(Boolean);
+    let done = false;
+    const finish = win => {
+      if (done) return; done = true; clearTimeout(timer);
+      tries.forEach(t => drop(t.c));
+      scanning = false;
+      if (win === null) { heard = Date.now() - QUIET + 4000; return; } // not found yet: look again soon
+      heard = Date.now(); drop(cur); BI = win;
+      const u = new URL(location.href); u.searchParams.set('b', BI); history.replaceState(null, '', u.href); // a reload stays here
+      open();
+    };
+    const timer = setTimeout(() => finish(null), 16000);
+    for (const t of tries) {
+      t.c.on('error', () => {});
+      t.c.on('connect', () => t.c.subscribe(topic(code, 'state'), () => need(t.c)));
+      // live answers only: a retained copy can be stale (broker.hivemq.com and mqtt-dashboard.com share one store)
+      t.c.on('message', (_, raw, pk) => { if (pk?.retain) return; let v; try { v = JSON.parse(raw.toString()); } catch { return; } if (v && typeof v === 'object' && validView(v)) finish(t.i); });
+    }
+  }
+  setInterval(() => {
+    if (!seen && cur.connected) need(cur);
+    if (!scanning && Date.now() - heard > QUIET) scan();
+  }, 3000);
+  return { get connected() { return !!cur?.connected; }, publish: (...a) => cur.publish(...a) };
 }
-const waitingPage = code => `<div class="page" style="text-align:center"><h1 class="brand">درب الحروف</h1><p class="mute">ندور على الغرفة <span class="code">${esc(code)}</span>…<br>تأكد إن شاشة اللعبة مفتوحة.</p></div>`;
+const waitingPage = code => `<div class="page" style="text-align:center"><h1 class="brand">درب الحروف</h1><p class="mute"><span class="dots">ندور على الغرفة <span class="code">${esc(code)}</span></span><br>تأكد إن شاشة اللعبة مفتوحة.</p></div>`;
 
 // ---------- الحكم: يتحكم من جواله ويشوف الجواب ----------
 function judgePhone(code, key) {
   keepAwake();
-  let v = null, clock = null, q = null, client;
-  const send = (op, extra) => { if (client?.connected) client.publish(topic(code, 'in'), JSON.stringify({ k: 'cmd', key, op, ...extra })); };
+  let v = null, clock = null, q = null, client, lastBuzz = null;
+  const last = { fx: -1 };
+  // a public broker can drop a message on a bad line: re-send the same order (same id, the screen runs it once) until the room changes
+  let pend = null;
+  const push = () => { if (pend && client?.connected) client.publish(topic(code, 'in'), pend.msg, { qos: 1 }); };
+  const send = (op, extra) => {
+    clearInterval(pend?.t);
+    pend = { msg: JSON.stringify({ k: 'cmd', key, op, m: newId(), ...extra }), seen: JSON.stringify(v), n: 0 };
+    pend.t = setInterval(() => { if (!pend || ++pend.n > 3) { clearInterval(pend?.t); pend = null; } else push(); }, 3500);
+    push();
+  };
   onCountdownEnd = () => draw();
 
   function draw() {
     if (!v) { app.innerHTML = waitingPage(code); return; }
     const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
     const header = `<div class="top">${scoreHtml(v)}<button class="ghost" id="end">إنهاء اللعبة</button></div>`;
+    const anim = animFor(v, last);
 
     if (v.phase === 'lobby') {
+      const n = t => v.players.filter(p => p.team === t).length;
       app.innerHTML = `<div class="page"><h1 class="brand" style="font-size:48px">أنت الحكم</h1>
         <p class="mute">الأجوبة تطلع عندك بس. اللاعبين يمسحون الكود اللي على الشاشة.</p>
-        <div><label for="ta">اسم الفريق الأول</label><input id="ta" maxlength="16" value="${esc(v.teams[0])}"></div>
-        <div><label for="tb">اسم الفريق الثاني</label><input id="tb" maxlength="16" value="${esc(v.teams[1])}"></div>
+        <div><label for="ta">اسم الفريق الأول (${n(0)} لاعب)</label><input id="ta" maxlength="16" value="${esc(v.teams[0])}"></div>
+        <div><label for="tb">اسم الفريق الثاني (${n(1)} لاعب)</label><input id="tb" maxlength="16" value="${esc(v.teams[1])}"></div>
         <div class="people">${peopleHtml(v.players, v.teams)}</div>
         <button class="primary" id="start">ابدأ اللعبة</button>
         <button class="ghost" id="end">إلغاء اللعبة</button></div>`;
@@ -320,45 +529,60 @@ function judgePhone(code, key) {
         send('teams', { teams: [document.getElementById('ta').value, document.getElementById('tb').value] });
       bind('start', () => send('start'));
     } else if (v.cur !== null) {
-      const b = v.buzz;
+      const b = v.buzz, revealed = v.phase === 'revealed';
+      let status;
+      if (b) status = `🔔 ${esc(b.name)} <span class="chip t${b.team}">${esc(v.teams[b.team])}</span> ${cd(clock.answer)}`;
+      else if (revealed) status = 'الجواب ظاهر على الشاشة<div class="hint mute">أعطِ الحرف لفريق أو غيّر السؤال</div>';
+      else status = 'الجرس مفتوح';
       app.innerHTML = `${header}<div class="judge">
         <div class="letter display">${esc(v.cells[v.cur].l)}</div>
         <div class="qbox">${q ? esc(q.q) : '…'}</div>
         <div class="abox"><small>الجواب، لك بس</small>${q ? esc(q.a) : '…'}</div>
-        <div class="status" aria-live="assertive">${b ? `🔔 ${esc(b.name)} <span class="chip t${b.team}">${esc(v.teams[b.team])}</span> ${cd(clock.answer)}` : 'الجرس مفتوح'}
+        <div class="status" aria-live="assertive">${status}
           ${[0, 1].filter(i => clock.ban[i] > Date.now()).map(i => `<div style="font-size:17px"><span class="chip t${i}">${esc(v.teams[i])}</span> موقوف: ${cd(clock.ban[i])}</div>`).join('')}</div>
         ${b ? '<div class="row verdict"><button class="ok" id="yes">صح</button><button class="no" id="nope">غلط</button></div>' : ''}
         <div class="row"><button class="ta" id="g0">الحرف لـ ${esc(v.teams[0])}</button><button class="tb" id="g1">الحرف لـ ${esc(v.teams[1])}</button></div>
+        ${v.phase === 'open' ? '<button id="reveal" class="reveal-btn">ما أحد عرفها؟ اكشف الجواب على الشاشة</button>' : ''}
         <div class="row"><button id="swap">سؤال ثاني</button><button id="back">رجوع للوحة</button></div></div>`;
       bind('yes', () => send('yes'));
       bind('nope', () => send('no'));
       bind('g0', () => send('give', { team: 0 }));
       bind('g1', () => send('give', { team: 1 }));
       bind('swap', () => send('swap'));
+      bind('reveal', () => send('reveal'));
       bind('back', () => send('back'));
     } else {
-      app.innerHTML = `${header}<div style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 var(--safe) 14px;max-width:760px;width:100%;margin:0 auto">
-        ${boardSvg(v, true)}<p class="mute" style="text-align:center;margin-top:8px">اختر حرف، والسؤال يطلع على الشاشة.</p></div>
-        ${v.phase === 'won' ? `<div class="overlay"><div class="card"><div class="win display">فاز ${esc(v.teams[v.win])}!</div><button class="primary" id="again">جولة جديدة</button><button id="see">شوف اللوحة</button></div></div>` : ''}`;
-      app.querySelector('.board').onclick = e => {
-        const i = e.target.dataset?.i;
+      const sh = v.shown;
+      app.innerHTML = `${header}<div class="jboard">
+        ${boardSvg(v, true, anim)}<p class="mute hint">اختر حرف، والسؤال يطلع على الشاشة. تضغط حرف ملوّن عشان تمسحه.</p>
+        ${sh && v.phase === 'board' ? `<p class="hint">آخر جواب: <b>${esc(sh.a)}</b></p>` : ''}</div>
+        ${v.phase === 'won' ? `<div class="overlay"><div class="card"><div class="win display" style="color:var(--${v.win ? 'b' : 'a'})">فاز ${esc(v.teams[v.win])}!</div><button class="primary" id="again">جولة جديدة</button><button id="see">شوف اللوحة</button></div></div>` : ''}`;
+      app.querySelector('.board').onclick = async e => {
+        const i = e.target.closest?.('[data-i]')?.dataset.i;
         if (i === undefined) return;
-        if (v.cells[+i].o !== null) { if (v.phase === 'board' && confirm(`تمسح حرف ${v.cells[+i].l} من الفريق؟`)) send('clear', { i: +i }); return; }
+        if (v.cells[+i].o !== null) {
+          if (v.phase === 'board' && await ask(`تمسح حرف ${v.cells[+i].l} من الفريق؟`, 'إيه، امسحه')) send('clear', { i: +i });
+          return;
+        }
         send('pick', { i: +i });
       };
       bind('again', () => send('start'));
       bind('see', () => app.querySelector('.overlay').remove());
+      if (anim.fresh === 'win') celebrate(teamColors(v.win));
     }
-    bind('end', () => { if (confirm('تنهي اللعبة؟ النتيجة بتنمسح.')) { send('end'); app.innerHTML = '<div class="page" style="text-align:center"><h1 class="brand">انتهت اللعبة</h1></div>'; } });
+    bind('end', async () => { if (await ask('تنهي اللعبة؟ النتيجة بتنمسح.', 'إيه، أنهِها')) { send('end'); app.innerHTML = '<div class="page" style="text-align:center"><h1 class="brand">انتهت اللعبة</h1></div>'; } });
   }
 
   app.innerHTML = waitingPage(code);
   client = follow(code, next => {
     // لو الحكم يكتب اسم فريق ما نعيد الرسم فوقه
     const typing = v?.phase === 'lobby' && next.phase === 'lobby' && document.activeElement?.tagName === 'INPUT';
+    if (pend && JSON.stringify(next) !== pend.seen) { clearInterval(pend.t); pend = null; }
     v = next; clock = localClock(v);
+    if (v.buzz && v.buzz.id !== lastBuzz) navigator.vibrate?.(80); // someone rang: the judge feels it
+    lastBuzz = v.buzz?.id ?? null;
     if (!typing) draw();
-  }, () => send('hello'), topic(code, 'j/' + key), d => { q = d.q; draw(); });
+  }, () => send('hello'), topic(code, 'j/' + key), d => { q = d.q; if (v) draw(); });
 }
 
 // ---------- اللاعب ----------
@@ -366,12 +590,13 @@ function player(code) {
   keepAwake();
   const key = 'darb-me-' + code;
   let me = store.get(key), view = null, clock = null, client, lastJoin = 0, pressed = false, editing = false;
+  const last = { fx: -1 };
   onCountdownEnd = () => draw();
 
   function sendJoin() {
     if (!me || !client?.connected || Date.now() - lastJoin < 2000) return;
     lastJoin = Date.now();
-    client.publish(topic(code, 'in'), JSON.stringify({ k: 'join', ...me }));
+    client.publish(topic(code, 'in'), JSON.stringify({ k: 'join', ...me }), { qos: 1 });
   }
   function form() {
     app.innerHTML = `<div class="page"><h1 class="brand">درب الحروف</h1>
@@ -393,20 +618,23 @@ function player(code) {
     if (!view) { app.innerHTML = waitingPage(code); return; }
     if (!me || editing) { if (!document.getElementById('n')) form(); return; }
     if (!view.players.some(p => p.id === me.id)) sendJoin();
-    const v = view, mine = v.buzz?.id === me.id, banned = clock.ban[me.team] > Date.now();
+    const v = view, mine = v.buzz?.id === me.id, banned = clock.ban[me.team] > Date.now(), anim = animFor(v, last);
     const live = v.phase === 'open' && !pressed && !banned;
+    const won = v.phase === 'won' && v.win === me.team;
     const tc = me.team === 0 ? 'var(--a)' : 'var(--b)';
     let label;
-    if (v.phase === 'won') label = `فاز ${esc(v.teams[v.win])}`;
+    if (won) label = `فزنا!<small>${esc(v.teams[v.win])}</small>`;
+    else if (v.phase === 'won') label = `فاز ${esc(v.teams[v.win])}<small>الجولة الجاية لكم</small>`;
     else if (v.phase === 'lobby') label = 'انتظر البداية';
     else if (mine) label = `جاوب!<small>${cd(clock.answer)}</small>`;
     else if (v.buzz) label = `${esc(v.buzz.name)}<small>يجاوب الحين ${cd(clock.answer)}</small>`;
+    else if (v.phase === 'revealed') label = 'انكشف الجواب<small>شوف الشاشة</small>';
     else if (banned && v.phase === 'open') label = `موقوف<small>فريقك كله ${cd(clock.ban[me.team])}</small>`;
     else if (v.phase === 'open') label = pressed ? '…' : `اضغط<small>حرف ${esc(v.cells[v.cur]?.l)}</small>`;
     else label = 'انتظر<small>الحكم يختار حرف</small>';
-    app.innerHTML = `<div class="top">${scoreHtml(v)}<button class="ghost" id="change">غيّر</button></div>
-      ${v.cells.length ? `<div style="padding:0 var(--safe);max-width:420px;width:100%;margin:0 auto">${boardSvg(v, false)}</div>` : ''}
-      <div class="bellzone"><button class="bell ${live ? 'live' : ''} ${mine ? 'mine' : ''}" id="bell" style="--tc:${tc}" ${live ? '' : 'disabled'}>${label}</button></div>`;
+    app.innerHTML = `<div class="top">${scoreHtml(v)}<button class="ghost" id="change">${esc(me.name)} · غيّر</button></div>
+      ${v.cells.length ? `<div style="padding:0 var(--safe);max-width:420px;width:100%;margin:0 auto">${boardSvg(v, false, anim)}</div>` : ''}
+      <div class="bellzone"><button class="bell ${live ? 'live' : ''} ${mine || won ? 'mine' : ''}" id="bell" style="--tc:${tc}" ${live ? '' : 'disabled'}>${label}</button></div>`;
     document.getElementById('change').onclick = () => { editing = true; form(); };
     // pointerdown لأن click يتأخر على الجوال، والجرس سباق ملي ثانية
     document.getElementById('bell').onpointerdown = e => {
@@ -414,10 +642,11 @@ function player(code) {
       if (!live || !client?.connected) return;
       pressed = true;
       navigator.vibrate?.(60);
-      client.publish(topic(code, 'in'), JSON.stringify({ k: 'buzz', id: me.id }));
+      client.publish(topic(code, 'in'), JSON.stringify({ k: 'buzz', id: me.id }), { qos: 1 });
       setTimeout(() => { if (pressed) { pressed = false; draw(); } }, 2500); // لو ضاعت الرسالة ما يعلق الجرس
       draw();
     };
+    if (anim.fresh === 'win' && won) { celebrate(teamColors(me.team)); navigator.vibrate?.([80, 60, 80]); }
   }
 
   app.innerHTML = waitingPage(code);

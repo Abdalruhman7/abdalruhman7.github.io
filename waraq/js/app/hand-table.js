@@ -199,13 +199,20 @@
     });
   }
   function overSheet(M, ev) {
-    var G = M.G, rows;
+    var G = M.G, rows, lo = ev.scores.indexOf(Math.min.apply(null, ev.scores)), sr; // lowest total wins (a tie plays one more round)
+    if (G.partners) sr = DW.ui.series('hand2', M.names.map(function (n, s) { return s === 0 ? 'me' : n; }), [{ label: 'فريقنا', seats: [0, 2], mine: true }, { label: 'فريقهم', seats: [1, 3] }], lo);
+    else sr = series(M, 'hand', lo);
     if (G.partners) rows = [{ name: 'فريقنا', seat: null, team: 0, total: ev.scores[0] }, { name: 'فريقهم', seat: null, team: 1, total: ev.scores[1] }];
     else rows = ev.scores.map(function (v, s) { return { name: s === 0 ? 'أنت' : M.names[s], seat: s, total: v }; });
     DW.sfx.play(ev.winner === 0 ? 'win_round' : 'lose_round', 200);
     return new Promise(function (res) {
-      DW.ui.showHandOver({ rows: rows, partners: G.partners }, function () { res(); M.hooks.onAgain(); }, function () { res(); M.hooks.onExit(); });
+      DW.ui.showHandOver({ rows: rows, partners: G.partners, series: sr }, function () { res(); M.hooks.onAgain(); }, function () { res(); M.hooks.onExit(); });
     });
+  }
+
+  function series(M, kind, winner) { // «سلسلة الليلة»: one group per seat (seat 0 = me)
+    var names = M.names.map(function (n, s) { return s === 0 ? 'me' : n; });
+    return DW.ui.series(kind, names, names.map(function (n, s) { return { label: s === 0 ? 'أنت' : n, seats: [s], mine: s === 0 }; }), winner);
   }
 
   // ---------- moves ----------
@@ -241,7 +248,7 @@
     var G = M.G, seat = game.current(G);
     M.U.turn = seat;
     M.deadline = Date.now() + (seat === 0 ? TURN_S : BOT_TURN_S) * 1000;
-    if (seat !== 0) {
+    if (seat !== 0 || M.auto) { // M.auto: browser tests play my seat too
       M.thinking = seat; render(M);
       if (M.net) return;
       var mv = BOT.chooseMove(game.view(G, seat), null, M.botRng);
@@ -304,7 +311,7 @@
       var a = e.target.closest('[data-act]');
       if (a) {
         var k = a.getAttribute('data-act');
-        if (k === 'sound' || k === 'gear') return;
+        if (k === 'sound' || k === 'gear' || k === 'rules') return;
         if (k === 'leave') { M.hooks.onExit(); return; }
         if (k === 'chat') { M.chat.open = !M.chat.open; M.chat.unread = 0; M.reactOpen = false; }
         if (k === 'react') M.reactOpen = !M.reactOpen;
@@ -342,7 +349,8 @@
       var seed = (Date.now() ^ Math.floor(Math.random() * 4294967296)) >>> 0;
       var G = game.create({ players: opts.players, partners: !!opts.partners, firstDown: opts.firstDown, rounds: opts.rounds }, seed);
       var names = NAMES.slice(0, G.players); if (DW.player) names[0] = DW.player.name();
-      var M = make(el, hooks, G, names, {});
+      if (opts.test && opts.test.last) G.played = G.rounds - 1; // browser tests only: the last round of the match
+      var M = make(el, hooks, G, names, { auto: !!(opts.test && opts.test.auto) });
       firstDeal(M);
       return M;
     },

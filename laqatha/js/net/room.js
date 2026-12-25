@@ -94,7 +94,7 @@
     return v;
   }
   function newer(at, gid, seq) { return gid > at[0] || (gid === at[0] && seq > at[1]); }
-  function seatCount(o) { var n = o && o.players; return isInt(n, 2, 8) ? n : 4; } // لقطها: up to 8
+  function seatCount(o) { var n = o && o.players; return isInt(n, 2, 9) ? n : 4; } // لقطها: up to 8 players, 9 with the TV screen seat
 
   // ============================================================ host
   function startHost(H, pair, opts) {
@@ -610,7 +610,7 @@
             return;
           }
           if (key === 'lobby') {
-            if (!isInt(m.rev, 0, 1e12) || m.rev <= lastRev || !Array.isArray(m.seats) || m.seats.length > 6) return;
+            if (!isInt(m.rev, 0, 1e12) || m.rev <= lastRev || !Array.isArray(m.seats) || m.seats.length > MAX_PLAYERS) return; // was 6 (card-game leftover): dropped the 8-seat lobby for joiners
             lastRev = m.rev; room.lobby = m;
             room._emit('lobby', m);
             if (m.phase === 'closed') { room._emit('error', { code: 'closed' }); end(); }

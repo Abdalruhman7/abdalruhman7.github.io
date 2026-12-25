@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>لقطها!</title>
-<link rel="stylesheet" href="css/fonts.css?v=1.0.1">
-<link rel="stylesheet" href="css/style.css?v=1.0.2">
+<link rel="stylesheet" href="css/fonts.css?v=1.1.0">
+<link rel="stylesheet" href="css/style.css?v=1.1.0">
 </head>
 <body>
 <div class="stage"><div class="beam a"></div><div class="beam b"></div><div class="dots"></div></div>
@@ -14,7 +14,7 @@
 <section class="screen on" id="home">
   <div class="home">
     <div class="logo">لقطها<span class="bang">!</span></div>
-    <p class="tag">سألنا الناس.. وانت لقط الجواب قبل ربعك</p>
+    <p class="tag">شنو بيقولون الناس؟ لقط الجواب قبل ربعك</p>
     <div class="card join">
       <div class="field"><span>اسمك</span><input id="name" maxlength="16" aria-label="اسمك" autocomplete="off"></div>
       <button class="btn sun" id="create">🎤 سوّ روم</button>
@@ -42,6 +42,7 @@
   <div class="lobby">
     <div>
       <h3 id="pCount">اللاعبين</h3>
+      <p class="tvnote" id="tvNote" hidden>📺 هالشاشة تعرض اللعبة للكل، وكل واحد يجاوب من جواله: يفتح لقطها! ويكتب الكود</p>
       <div class="seats" id="seats"></div>
       <p class="notice">ارسل الكود لربعك، يدشون من «ادخل الروم»</p>
       <p style="text-align:center"><button class="leave" id="leaveLobby">اطلع من الروم</button></p>
@@ -52,6 +53,8 @@
       <div class="opt"><label>وقت كل سؤال</label><div class="chips" data-one="time"></div></div>
       <div class="opt"><label>الأقسام</label><div class="chips" id="cats"></div></div>
       <div class="opt"><label>الجولة الأخيرة</label><div class="chips" data-one="double"></div></div>
+      <div class="opt"><label>طريقة اللعب</label><div class="chips" data-one="screen"></div>
+        <small class="sub">«شاشة عرض»: حط اللعبة على التلفزيون، والكل يجاوب من جواله</small></div>
       <button class="btn sun" style="width:100%;margin-top:6px" id="start">يلا نبدأ</button>
       <p class="hint" id="startHint">المضيف بس يقدر يغيّر ويبدأ</p>
       <div class="err" id="lobbyErr" role="alert"></div>
@@ -66,6 +69,7 @@
       <div class="hud">
         <div class="round">الجولة <b id="rNow">1</b> من <span id="rAll">5</span><span class="dbl" id="dbl" hidden>نقاط دبل</span></div>
         <div class="logo sm">لقطها<span class="bang">!</span></div>
+        <div class="tvcode">الكود <b id="tvCode"></b></div>
         <div class="timer" id="timer"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" stroke="#2c2163"/><circle id="ring" cx="32" cy="32" r="28" stroke="#ffc83d" stroke-linecap="round" stroke-dasharray="176" stroke-dashoffset="0"/></svg><span id="sec">30</span></div>
       </div>
       <div class="card q"><small id="qCat">سألنا 100 شخص</small><h2 id="qText"></h2></div>
@@ -96,6 +100,7 @@
     <h2 style="font-family:var(--display);font-weight:400;font-size:44px;margin-top:10px">انتهت اللعبة!</h2>
   </div>
   <div class="podium" id="podium"></div>
+  <div class="awards" id="awards"></div>
   <div class="rest" id="rest"></div>
   <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
     <button class="btn sun" id="again">العب مرة ثانية</button>
@@ -108,16 +113,16 @@
 <div class="toast" id="toast" role="status"></div>
 <div class="banner" id="banner"><div></div></div>
 
-<script src="js/vendor/mqtt.min.js?v=1.0.1"></script>
-<script src="js/core/rng.js?v=1.0.1"></script>
-<script src="js/core/engine-api.js?v=1.0.1"></script>
-<script src="js/net/crypto.js?v=1.0.1"></script>
-<script src="js/net/room.js?v=1.0.1"></script>
-<script src="js/bank.js?v=1.0.1"></script>
-<script src="js/match.js?v=1.0.1"></script>
-<script src="js/game.js?v=1.0.1"></script>
-<script src="js/sfx.js?v=1.0.1"></script>
-<script src="js/app.js?v=1.0.1"></script>
+<script src="js/vendor/mqtt.min.js?v=1.1.0"></script>
+<script src="js/core/rng.js?v=1.1.0"></script>
+<script src="js/core/engine-api.js?v=1.1.0"></script>
+<script src="js/net/crypto.js?v=1.1.0"></script>
+<script src="js/net/room.js?v=1.1.0"></script>
+<script src="js/bank.js?v=1.1.0"></script>
+<script src="js/match.js?v=1.1.0"></script>
+<script src="js/game.js?v=1.1.0"></script>
+<script src="js/sfx.js?v=1.1.0"></script>
+<script src="js/app.js?v=1.1.0"></script>
 <script src="../assets/fullscreen.js"></script>
 </body>
 </html>

@@ -22,6 +22,7 @@
     'i-clock': '<g ' + L + '><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></g>',
     'i-cards': '<g ' + L + '><rect x="3.5" y="6" width="10" height="14" rx="1.8" transform="rotate(-10 8.5 13)"/><rect x="10.5" y="4" width="10" height="14" rx="1.8" transform="rotate(8 15.5 11)"/></g>',
     'i-key': '<g ' + L + '><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v2"/></g>',
+    'i-help': '<g ' + L + '><circle cx="12" cy="12" r="8.6"/><path d="M14.4 9.4a2.5 2.5 0 0 0-4.9.7c0 1.7 2.5 2.2 2.5 3.7"/><circle cx="12" cy="16.9" r=".7" fill="currentColor"/></g>', // Arabic «؟» (mirrored)
     'i-check': '<path ' + L + ' d="M5 12.5l4.5 4.5L19 7"/>',
     'i-mute': '<g ' + L + '><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></g>',
     'i-search': '<g ' + L + '><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></g>',

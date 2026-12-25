@@ -4,6 +4,8 @@
 // stops waiting) everyone watches it together with the recorded voices.
 // Moves (seat 0 = the host): { t:'scene', s } host in pick/watch · { t:'done', r, o } cast player, o = when the recording
 // started, in seconds after the clip start · { t:'skip', r } host in record · { t:'play', r } host in watch · { t:'pick', r } host in record or watch
+// · { t:'vote', r, p } any seat in watch once the scene has played: the best dub is seat p (not yourself, one vote a round);
+// every vote is a star for p, kept for the whole session; when everyone who can vote has voted the round's star is named
 // · { t:'cast', r, k, p } host in record: character k is voiced by seat p (-1 = nobody); a seat that had another
 // character swaps with the old voice, and both record again · { t:'end' } host: back to the lobby so room.start() seats
 // players who joined later.
@@ -13,7 +15,7 @@
 
   function create(o) {
     var n = Math.max(1, Math.min(8, o.players | 0 || 1));
-    return { n: n, round: 0, phase: 'pick', scene: null, cast: fill(n, -1), done: fill(n, false), offs: fill(n, null), takes: fill(n, 0), plays: 0 };
+    return { n: n, round: 0, phase: 'pick', scene: null, cast: fill(n, -1), done: fill(n, false), offs: fill(n, null), takes: fill(n, 0), plays: 0, votes: fill(n, -1), stars: fill(n, 0) };
   }
   function fill(n, v) { var a = []; for (var i = 0; i < n; i++) a.push(v); return a; }
   function str(x, max) { return typeof x === 'string' && x.trim().length > 0 && x.length <= max; }
@@ -36,6 +38,16 @@
     return c;
   }
 
+  // Seats that recorded this round (they can get a vote), and seats with someone other than themselves to vote for.
+  function voiced(s) { var a = []; for (var i = 0; i < s.n; i++) if (s.cast[i] >= 0 && s.done[i]) a.push(i); return a; }
+  function voters(s) { var v = voiced(s), a = []; for (var i = 0; i < s.n; i++) if (v.some(function (j) { return j !== i; })) a.push(i); return a; }
+  function tally(s) { var t = fill(s.n, 0); (s.votes || []).forEach(function (p) { if (p >= 0) t[p]++; }); return t; }
+  function top(s) {
+    var t = tally(s), max = Math.max.apply(null, t), a = [];
+    if (max > 0) t.forEach(function (c, i) { if (c === max) a.push(i); });
+    return a;
+  }
+
   function isLegal(s, seat, m) {
     if (!m || typeof m !== 'object' || seat < 0 || seat >= s.n) return false;
     var host = seat === 0, now = m.r === s.round;
@@ -44,6 +56,8 @@
     if (m.t === 'skip') return host && now && s.phase === 'record';
     if (m.t === 'play') return host && now && s.phase === 'watch';
     if (m.t === 'pick') return host && now && (s.phase === 'record' || s.phase === 'watch'); // didn't like the scene: back to the list
+    if (m.t === 'vote') return now && s.phase === 'watch' && s.plays > 0 && int(m.p, 0, s.n - 1) && m.p !== seat && s.cast[m.p] >= 0 && s.done[m.p] &&
+      !(s.votes && s.votes[seat] >= 0);
     if (m.t === 'cast') return host && now && s.phase === 'record' && int(m.k, 0, s.scene.roles.length - 1) && int(m.p, -1, s.n - 1) && s.cast[m.p] !== m.k;
     if (m.t === 'end') return host && s.phase !== 'over';
     return false;
@@ -55,6 +69,7 @@
       s.round++; s.scene = sc; s.phase = 'record'; s.plays = 0;
       s.cast = castFor(s.n, sc.roles.length, s.round); s.done = fill(s.n, false); s.offs = fill(s.n, null);
       s.takes = fill(s.n, 0); // a recast seat records again: the number keeps its new voice apart from the one already sent
+      s.votes = fill(s.n, -1); if (!s.stars) s.stars = fill(s.n, 0); // a room saved before 1.9 has no stars yet
       return [{ type: 'scene', round: s.round }];
     }
     if (m.t === 'done') {
@@ -64,6 +79,14 @@
       return ev;
     }
     if (m.t === 'skip') { s.phase = 'watch'; return [{ type: 'ready' }]; }
+    if (m.t === 'vote') {
+      if (!s.votes) s.votes = fill(s.n, -1);
+      if (!s.stars) s.stars = fill(s.n, 0);
+      s.votes[seat] = m.p; s.stars[m.p]++;
+      var out = [{ type: 'vote', seat: seat, p: m.p }];
+      if (voters(s).every(function (i) { return s.votes[i] >= 0; })) out.push({ type: 'star', seats: top(s) });
+      return out;
+    }
     if (m.t === 'play') { s.plays++; return [{ type: 'play', n: s.plays }]; }
     if (m.t === 'cast') {
       if (!s.takes) s.takes = fill(s.n, 0); // a room saved before 1.6
@@ -84,7 +107,7 @@
     isOver: function (s) { return s.phase === 'over'; } // only via 'end' (host seating newcomers): scene after scene until then
   });
   game.anySeq = true; game.openSeats = true; game.publicView = game.view;
-  game.scene = scene; game.castFor = castFor; game.MAX_LEN = MAX_LEN;
+  game.scene = scene; game.castFor = castFor; game.tally = tally; game.voters = voters; game.MAX_LEN = MAX_LEN;
   DW.engine.games.dablijha = game;
   DB.game = game;
   if (typeof module !== 'undefined') module.exports = game;

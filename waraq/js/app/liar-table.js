@@ -128,8 +128,13 @@
     DW.sfx.play(ev.winner === 0 ? 'win_round' : 'lose_round', 200);
     render(M);
     return new Promise(function (res) {
-      DW.ui.showLiarOver({ winner: ev.winner, out: M.outList.slice() }, function () { res(); M.hooks.onAgain(); }, function () { res(); M.hooks.onExit(); });
+      DW.ui.showLiarOver({ winner: ev.winner, out: M.outList.slice(), series: series(M, 'liar', ev.winner) }, function () { res(); M.hooks.onAgain(); }, function () { res(); M.hooks.onExit(); });
     });
+  }
+
+  function series(M, kind, winner) { // «سلسلة الليلة»: one group per seat (seat 0 = me)
+    var names = M.names.map(function (n, s) { return s === 0 ? 'me' : n; });
+    return DW.ui.series(kind, names, names.map(function (n, s) { return { label: s === 0 ? 'أنت' : n, seats: [s], mine: s === 0 }; }), winner);
   }
 
   // ---------- moves ----------
@@ -213,7 +218,7 @@
       var a = e.target.closest('[data-act]');
       if (a) {
         var k = a.getAttribute('data-act');
-        if (k === 'sound' || k === 'gear') return;
+        if (k === 'sound' || k === 'gear' || k === 'rules') return;
         if (k === 'leave') { M.hooks.onExit(); return; }
         if (k === 'chat') { M.chat.open = !M.chat.open; M.chat.unread = 0; M.reactOpen = false; }
         if (k === 'react') M.reactOpen = !M.reactOpen;

@@ -365,6 +365,7 @@
       case 'round-end': { // the sheet stays up through the review window; «الجولة الجاية» sends {next}
         var data = { bidder: ev.bidder, bid: ev.bid, forced: ev.malzoom, made: ev.made, kout: !!M.kout,
           tricks: ev.tricks, points: ev.points, totals: ev.scores, target: M.G.target, accuseLeft: M.G.settled ? 0 : 12 };
+        tally(M, ev.bidder % 2, ev.made, !!M.kout, ev.points);
         M.kout = false;
         U.scores = ev.scores.slice(); U.trick = []; U.best = null; render(M);
         log(M, 'نهاية الجولة: لنا +' + ev.points[0] + '، لهم +' + ev.points[1]);
@@ -378,11 +379,27 @@
       case 'game-over':
         DW.sfx.play(ev.winner === 0 ? 'win_round' : 'lose_round', 200);
         return new Promise(function (res) {
-          DW.ui.showMatchOver({ winner: ev.winner, totals: ev.scores, target: M.G.target },
+          DW.ui.showMatchOver({ winner: ev.winner, totals: ev.scores, target: M.G.target, stats: statRows(M, 'كوّت'), series: series(M, ev.winner) },
             function () { res(); M.hooks.onAgain(); }, function () { res(); M.hooks.onExit(); });
         });
     }
     return null;
+  }
+
+  // End-of-match numbers: what this screen saw (online: since it joined). team 0 = mine, team = seat % 2.
+  function tally(M, team, made, kout, pts) {
+    var t = M.tally = M.tally || { won: [0, 0], made: [0, 0], broke: [0, 0], kout: [0, 0] };
+    t[made ? 'made' : 'broke'][team]++; if (kout) t.kout[team]++;
+    if (pts[0] !== pts[1]) t.won[pts[0] > pts[1] ? 0 : 1]++;
+  }
+  function statRows(M, koutWord) {
+    var t = M.tally; if (!t) return null;
+    return [['جولات كسبوها', t.won[0], t.won[1]], ['طلبات جابوها', t.made[0], t.made[1]], ['طلبات انكسرت', t.broke[0], t.broke[1]], [koutWord, t.kout[0], t.kout[1]]];
+  }
+  function series(M, winner) {
+    var n = M.G.players, names = [], g = [{ label: 'لنا', seats: [], mine: true }, { label: 'لهم', seats: [] }];
+    for (var s = 0; s < n; s++) { names.push(s === 0 ? 'me' : (M.names || NAMES[n])[s]); g[s % 2].seats.push(s); }
+    return DW.ui.series('kout', names, g, winner);
   }
 
   function act(M, seat, mv) { // true when the engine took the move
@@ -416,7 +433,7 @@
     if (G.phase === 'review') { M.U.turn = -1; M.thinking = -1; render(M); return; } // waiting on the round sheet
     M.U.turn = seat;
     M.deadline = Date.now() + (seat === 0 ? TURN_S : BOT_TURN_S) * 1000;
-    if (seat !== 0) { // a bot: thinking dots, then a human-like pause
+    if (seat !== 0 || M.auto) { // a bot: thinking dots, then a human-like pause (M.auto: browser tests play my seat too)
       M.thinking = seat; render(M);
       if (M.net) return;
       var wait = G.phase === 'play' ? ms('botPlay') + Math.random() * 300 + (M.U.trick.length ? 0 : ms('botFirst'))
@@ -456,7 +473,7 @@
       var a = e.target.closest('[data-act]');
       if (a) {
         var k = a.getAttribute('data-act');
-        if (k === 'sound' || k === 'gear') return; // app.js handles these
+        if (k === 'sound' || k === 'gear' || k === 'rules') return; // app.js handles these
         if (k === 'leave') { M.hooks.onExit(); return; }
         if (k === 'accuse') { openAccuse(M); return; }
         if (k === 'chat') { M.chat.open = !M.chat.open; M.chat.unread = 0; M.reactOpen = false; }
@@ -490,7 +507,7 @@
   }
 
   DW.koutTable = {
-    // opts: {players: 4|6, target: 51|71|101}; hooks: {onExit(), onAgain()}
+    // opts: {players: 4|6, target: 51|71|101, test?: {scores:[us, them], auto} (browser tests only)}; hooks: {onExit(), onAgain()}
     start: function (el, opts, hooks) {
       var seed = (Date.now() ^ Math.floor(Math.random() * 4294967296)) >>> 0;
       var M = { el: el, hooks: hooks, G: game.create({ players: opts.players, target: opts.target }, seed), seed: seed,
@@ -498,6 +515,7 @@
         chat: { open: false, unread: 0, msgs: [] }, thinking: -1, busy: true, dead: false, timer: 0, deadline: 0,
         caught: {}, botCall: 0, wantNext: false };
       M.names = NAMES[opts.players].slice(); if (DW.player) M.names[0] = DW.player.name(); // seat 0 = the player's own name
+      if (opts.test) { if (opts.test.scores) M.G.scores = opts.test.scores.slice(); M.auto = !!opts.test.auto; } // browser tests only
       DW.ui.hide();
       if (DW.preloadCards) DW.preloadCards();
       bindInput(M);

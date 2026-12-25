@@ -40,8 +40,11 @@ function shuffled(list, rnd = Math.random) {
 
 // key: سر الحكم، يطلع بس في كود الحكم على الشاشة، وأي أمر بدونه ينرفض.
 function newGame(names, key) {
-  return { key, judge: false, teams: names, rounds: [0, 0], players: {}, seen: [], phase: 'lobby', cells: [], cur: null, q: null, buzz: null, win: null, path: null, answerEnd: 0, banUntil: [0, 0], strikes: 0, fx: { n: 0, k: '' } };
+  return { key, judge: false, teams: names, rounds: [0, 0], players: {}, seen: [], phase: 'lobby', cells: [], cur: null, q: null, buzz: null, win: null, path: null, answerEnd: 0, banUntil: [0, 0], strikes: 0, fx: { n: 0, k: '' }, shown: null, last: null };
 }
+
+// الجواب يطلع على الشاشة بس بعد ما يخلص السؤال (أحد أخذ الحرف) أو لما الحكم يكشفه ويقفل الجرس.
+function showAnswer(s, team, by) { s.shown = { l: s.cells[s.cur].l, q: s.q.q, a: s.q.a, team, by }; }
 
 // العداد يخلي كل شاشة تشغل الصوت مرة وحدة حتى لو وصلتها الحالة أكثر من مرة.
 function fx(s, k) { s.fx = { n: s.fx.n + 1, k }; }
@@ -70,7 +73,7 @@ function newRound(s, bank, rnd) {
   const repeats = shuffled(letters.filter(l => bank[l].length >= REPEAT_MIN), rnd).slice(0, N * N - letters.length);
   s.cells = shuffled([...letters, ...repeats], rnd).map(l => ({ l, o: null }));
   clearTurn(s);
-  s.win = null; s.path = null; s.phase = 'board';
+  s.win = null; s.path = null; s.shown = null; s.last = null; s.phase = 'board';
 }
 
 function drawQuestion(s, bank, rnd = Math.random) {
@@ -84,16 +87,28 @@ function drawQuestion(s, bank, rnd = Math.random) {
 
 function pick(s, i, bank, rnd) {
   if (s.phase !== 'board' || !s.cells[i] || s.cells[i].o !== null) return false;
-  s.cur = i; s.buzz = null; s.phase = 'open';
+  s.cur = i; s.buzz = null; s.shown = null; s.phase = 'open';
   drawQuestion(s, bank, rnd);
+  fx(s, 'pick');
   return true;
 }
 
 function swapQuestion(s, bank, rnd) {
   if (s.cur === null) return false;
-  s.buzz = null; s.phase = 'open';
+  s.buzz = null; s.shown = null; s.phase = 'open';
   clearBans(s);
   drawQuestion(s, bank, rnd);
+  fx(s, 'pick');
+  return true;
+}
+
+// ما أحد عرف: الحكم يكشف الجواب على الشاشة، والجرس يتقفل لين يعطي الحرف أو يغيّر السؤال.
+function reveal(s) {
+  if (s.phase !== 'open' || s.cur === null) return false;
+  showAnswer(s, null, null);
+  clearBans(s);
+  s.phase = 'revealed';
+  fx(s, 'reveal');
   return true;
 }
 
@@ -117,6 +132,8 @@ function expire(s, now = Date.now()) {
 function award(s, team) {
   if (s.cur === null || (team !== 0 && team !== 1)) return false;
   s.cells[s.cur].o = team;
+  showAnswer(s, team, s.buzz && s.buzz.team === team ? s.buzz.name : null);
+  s.last = s.cur;
   clearTurn(s);
   const path = findPath(s.cells.map(c => c.o), team);
   if (path) { s.win = team; s.path = path; s.rounds[team]++; s.phase = 'won'; fx(s, 'win'); }
@@ -133,6 +150,7 @@ function judge(s, correct, now = Date.now()) {
 function backToBoard(s) {
   if (s.cur === null) return false;
   clearTurn(s);
+  s.shown = null;
   s.phase = 'board';
   return true;
 }
@@ -175,6 +193,7 @@ function command(s, m, bank, rnd) {
     case 'no': return judge(s, false);
     case 'give': return award(s, m.team);
     case 'swap': return swapQuestion(s, bank, rnd);
+    case 'reveal': return reveal(s);
     case 'back': return backToBoard(s);
   }
   return false;
@@ -184,7 +203,7 @@ function command(s, m, bank, rnd) {
 function publicView(s, now = Date.now()) {
   return {
     teams: s.teams, rounds: s.rounds, cells: s.cells, cur: s.cur, phase: s.phase,
-    buzz: s.buzz, win: s.win, path: s.path,
+    buzz: s.buzz, win: s.win, path: s.path, shown: s.shown, last: s.last,
     // المتبقي مو وقت النهاية، لأن ساعات الأجهزة تختلف عن بعض
     answerLeft: s.phase === 'buzzed' ? Math.max(0, s.answerEnd - now) : 0,
     banLeft: s.banUntil.map(t => Math.max(0, t - now)),
@@ -206,6 +225,8 @@ const brokerIndex = b => typeof b === 'string' && /^[0-9]$/.test(b) && +b < BROK
 // The screen publishes its state retained so a phone that opens late sees it at once. A broker that stays up but
 // keeps nothing breaks that, so test it: publish on one connection, read it back on a second one.
 // connect(url, opts) -> an mqtt.js client. Resolves when the retained message came back, rejects otherwise.
+// t.live: only check live delivery (subscribe, then publish). Since 1.2.0 phones ask the screen for the state ("need"),
+// so a broker that keeps no retained messages still runs a game: second choice when no broker keeps them.
 function probeBroker(connect, url, t = { connect: 5000, probe: 4000 }) {
   const topic = 'darb-huruf/v1/probe/' + Math.random().toString(36).slice(2, 12), token = Math.random().toString(36).slice(2);
   const opts = () => ({ clientId: 'darb_' + Math.random().toString(36).slice(2, 14), clean: true, reconnectPeriod: 0, connectTimeout: t.connect });
@@ -213,7 +234,7 @@ function probeBroker(connect, url, t = { connect: 5000, probe: 4000 }) {
   return new Promise((ok, fail) => {
     const end = err => {
       if (done) return; done = true; clearTimeout(timer);
-      try { if (a?.connected) a.publish(topic, '', { retain: true }); } catch { } // wipe the probe
+      try { if (a?.connected && !t.live) a.publish(topic, '', { retain: true }); } catch { } // wipe the probe
       try { a?.end(false); } catch { } // not forced: lets the wipe go out first
       try { b?.end(true); } catch { }
       err ? fail(err) : ok();
@@ -222,7 +243,8 @@ function probeBroker(connect, url, t = { connect: 5000, probe: 4000 }) {
     const both = () => {
       if (++up < 2) return;
       clearTimeout(timer); timer = setTimeout(() => end(new Error('no-retained')), t.probe);
-      a.publish(topic, token, { retain: true, qos: 1 }, () => b.subscribe(topic, { qos: 1 }));
+      if (t.live) b.subscribe(topic, { qos: 1 }, () => a.publish(topic, token, { qos: 1 }));
+      else a.publish(topic, token, { retain: true, qos: 1 }, () => b.subscribe(topic, { qos: 1 }));
     };
     try { a = connect(url, opts()); b = connect(url, opts()); } catch (e) { return end(e); }
     for (const c of [a, b]) { c.on('error', () => { }); if (c.connected) both(); else c.once('connect', both); }
@@ -237,4 +259,4 @@ async function pickBroker(connect, urls = BROKERS, t) {
   return -1;
 }
 
-if (typeof module !== 'undefined') module.exports = { BROKERS, OLD_BROKER, brokerIndex, probeBroker, pickBroker, N, neighbors, findPath, shuffled, newGame, newRound, pick, swapQuestion, buzz, expire, award, judge, backToBoard, clearCell, join, command, publicView };
+if (typeof module !== 'undefined') module.exports = { BROKERS, OLD_BROKER, brokerIndex, probeBroker, pickBroker, N, neighbors, findPath, shuffled, newGame, newRound, pick, swapQuestion, reveal, buzz, expire, award, judge, backToBoard, clearCell, join, command, publicView };

@@ -112,7 +112,7 @@ h3{font-family:var(--display);font-weight:400;font-size:26px;margin-bottom:12px;
 .x.on{background:var(--coral);border:0;color:#fff;animation:stamp .35s cubic-bezier(.3,1.6,.5,1)}
 @keyframes stamp{from{transform:scale(2.2) rotate(-20deg);opacity:0}}
 .side .card{padding:16px}
-.score{display:flex;align-items:center;gap:10px;padding:8px 6px;border-radius:12px;transition:background .3s}
+.score{display:flex;align-items:center;gap:10px;padding:8px 6px;border-radius:12px;transition:background .3s,transform .45s cubic-bezier(.2,.8,.3,1)}
 .score .av{width:38px;height:38px;font-size:20px;margin:0}
 .score .nm{flex:1;font-weight:900}
 .score .p{font-family:var(--display);font-size:26px;color:var(--sun)}
@@ -134,9 +134,9 @@ h3{font-family:var(--display);font-weight:400;font-size:26px;margin-bottom:12px;
 .pod .blk{border-radius:20px 20px 0 0;display:grid;place-items:center;font-family:var(--display);font-size:56px;color:var(--ink);margin-top:10px}
 .pod .nm{font-weight:900;font-size:20px}
 .pod .p{color:var(--sun);font-family:var(--display);font-size:26px}
-.p1 .blk{height:190px;background:var(--sun);box-shadow:inset 0 -8px 0 #c2541a}
-.p2 .blk{height:140px;background:var(--sky);box-shadow:inset 0 -8px 0 #2a7fb0}
-.p3 .blk{height:105px;background:var(--coral);box-shadow:inset 0 -8px 0 #8f1f38}
+.p1 .blk{height:160px;background:var(--sun);box-shadow:inset 0 -8px 0 #c2541a}
+.p2 .blk{height:118px;background:var(--sky);box-shadow:inset 0 -8px 0 #2a7fb0}
+.p3 .blk{height:86px;background:var(--coral);box-shadow:inset 0 -8px 0 #8f1f38}
 .confetti{position:fixed;top:-20px;width:10px;height:16px;border-radius:3px;z-index:25;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 
@@ -175,6 +175,7 @@ h3{font-family:var(--display);font-weight:400;font-size:26px;margin-bottom:12px;
 .timer.low span{color:var(--coral)}
 .rest{max-width:520px;margin:0 auto 24px;display:grid;gap:6px}
 .rest .score .p{font-size:22px}
+.rest .score{background:rgba(255,255,255,.05);padding:8px 12px}
 .leave{font-size:14px;color:var(--muted);text-decoration:underline;padding:6px}
 .notice{text-align:center;color:var(--muted);font-weight:700;margin-top:10px}
 .wrongs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px;min-height:24px}
@@ -188,3 +189,83 @@ h3{font-family:var(--display);font-weight:400;font-size:26px;margin-bottom:12px;
   .tile{height:58px}
   .back .ans{font-size:18px}
 }
+
+/* --- 1.1.0: who took it, reveal, awards, TV screen, phone and TV sizes --- */
+.tile{position:relative}
+.tile::after{content:"";position:absolute;inset:-3px;border-radius:19px;box-shadow:0 0 26px 2px var(--c,transparent);opacity:0;pointer-events:none}
+.tile.got::after{animation:ring 1.5s ease-out}
+@keyframes ring{25%{opacity:1}100%{opacity:0}}
+.tile.got .back{box-shadow:inset 0 -5px 0 rgba(0,0,0,.12),inset 0 0 0 3px var(--c)}
+.tile.missed .in{transition-duration:.5s}
+.pop{position:absolute;top:-10px;inset-inline-start:46%;z-index:3;font-family:var(--display);font-size:36px;line-height:1;pointer-events:none;
+  text-shadow:0 3px 0 rgba(0,0,0,.45);animation:popup 1.3s ease-out forwards}
+@keyframes popup{0%{transform:translateY(12px) scale(.6);opacity:0}20%{transform:translateY(-14px) scale(1.15);opacity:1}100%{transform:translateY(-50px);opacity:0}}
+.wrongs.all{gap:8px;margin-top:12px}
+.wrongs.all b{width:100%;text-align:center;color:var(--muted);font-size:14px}
+.wrongs.all span{text-decoration:none;background:rgba(255,244,223,.06);color:var(--cream);border:1px solid var(--line);padding:4px 12px;font-size:15px;animation:in .3s ease both}
+.wrongs.all span i{font-style:normal;font-weight:900;color:var(--c);margin-inline-end:6px}
+.wrongs.all span i::after{content:":"}
+.tvnote{background:rgba(94,200,255,.09);border:1px dashed var(--sky);border-radius:14px;padding:10px 14px;margin-bottom:14px;font-weight:700;line-height:1.6}
+.opt .sub{display:block;color:var(--muted);font-size:12.5px;margin-top:6px}
+.awards{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:900px;margin:0 auto 24px}
+.award{width:200px;background:linear-gradient(180deg,var(--ink2),#18113a);border:2px solid var(--line);border-radius:20px;padding:12px 10px 14px;text-align:center;
+  animation:award .55s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes award{from{opacity:0;transform:translateY(18px) scale(.85)}}
+.award .ic{font-size:34px;line-height:1.2}
+.award .tt{font-family:var(--display);font-size:22px;color:var(--sun)}
+.award .who{font-weight:900;font-size:18px;margin-top:2px}
+.award .v{color:var(--muted);font-size:13px;font-weight:700}
+.tvcode{display:none}
+body.tv .tvcode{display:block;font-weight:900;color:var(--muted);font-size:18px}
+body.tv .tvcode b{font-family:var(--display);font-weight:400;font-size:34px;color:var(--sun);letter-spacing:5px;direction:ltr;display:inline-block;margin-inline-start:6px}
+body.tv .answer{display:none}
+body.tv .game{grid-template-columns:1fr 320px}
+body.tv .q h2{font-size:clamp(36px,4.4vw,58px)}
+body.tv .tile{height:84px}
+body.tv .front .n{font-size:42px}
+body.tv .back .ans{font-size:28px}
+body.tv .back .by{font-size:14px}
+body.tv .back .pts{font-size:34px;min-width:70px}
+body.tv .feed{max-height:300px;font-size:16px}
+@media (min-width:1600px) and (min-height:860px){ /* TV / big PC screen: same layout, bigger */
+  .screen{zoom:1.3;min-height:0}
+  #lobby,#results{zoom:1.12} /* taller screens: still fit 1080 */
+  body.tv #game{zoom:1.36}
+}
+@media (max-width:860px){
+  .side{order:-1}
+  .side .card{padding:8px 10px;border-radius:18px}
+  .side h3,.side .feed{display:none}
+  #scores{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+  #scores .score{flex:none;padding:4px 12px 4px 6px;background:rgba(255,244,223,.05);border-radius:999px}
+  #scores .score.me{background:rgba(255,200,61,.14)}
+  #scores .score.flash{background:rgba(61,220,151,.25)}
+  #scores .score .av{width:28px;height:28px;font-size:16px}
+  #scores .score .nm{font-size:15px}
+  #scores .score .p{font-size:20px}
+  .side p{margin-top:2px;text-align:start!important}
+  .side .leave{font-size:12px;padding:2px 6px}
+}
+@media (max-width:600px){
+  .screen{padding:16px 14px 24px}
+  .hud{margin-bottom:10px}
+  .q{padding:12px 12px 14px}
+  .q h2{font-size:25px}
+  .board{gap:8px;margin:12px 0}
+  .tile{height:52px}
+  .front .n{font-size:26px}
+  .back .ans{font-size:17px}
+  .back .pts{font-size:22px;min-width:46px}
+  .answer{position:sticky;bottom:0;z-index:6;flex-wrap:nowrap;margin:0 -14px;padding:14px 14px calc(12px + env(safe-area-inset-bottom));
+    background:linear-gradient(to bottom,rgba(20,15,46,0),var(--ink) 26%)}
+  .answer .field{flex:1 1 auto;padding:10px 12px}
+  .answer input{font-size:18px;min-width:0}
+  .answer .btn{flex:none;padding:12px 16px;font-size:18px}
+  .strikes{flex-direction:column;gap:3px}
+  .x{width:16px;height:16px;font-size:11px;border-radius:5px;border-width:1px}
+  .award{width:calc(50% - 6px)}
+  .pod{width:31%}
+  .seats{gap:10px}
+}
+.game>*{min-width:0} /* the phone score strip scrolls inside its box instead of widening the page */
+.banner div{max-width:92vw;text-align:center}

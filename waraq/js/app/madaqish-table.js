@@ -201,12 +201,16 @@
     }
     return null;
   }
+  function series(M, kind, winner) { // «سلسلة الليلة»: one group per seat (seat 0 = me)
+    var names = M.names.map(function (n, s) { return s === 0 ? 'me' : n; });
+    return DW.ui.series(kind, names, names.map(function (n, s) { return { label: s === 0 ? 'أنت' : n, seats: [s], mine: s === 0 }; }), winner);
+  }
   function overSheet(M, ev) {
     DW.sfx.play(ev.winner === 0 ? 'win_round' : 'lose_round', 200);
     M.V.balance = ev.balances.slice(); render(M);
     var rows = ev.balances.map(function (m, s) { return { seat: s, money: m }; });
     return new Promise(function (res) {
-      DW.ui.showMadaqOver({ winner: ev.winner, target: M.V.target, rows: rows }, function () { res(); M.hooks.onAgain(); }, function () { res(); M.hooks.onExit(); });
+      DW.ui.showMadaqOver({ winner: ev.winner, target: M.V.target, rows: rows, series: series(M, 'madaq', ev.winner) }, function () { res(); M.hooks.onAgain(); }, function () { res(); M.hooks.onExit(); });
     });
   }
 
@@ -333,7 +337,7 @@
       var a = e.target.closest('[data-act]');
       if (a) {
         var k = a.getAttribute('data-act');
-        if (k === 'sound' || k === 'gear') return;
+        if (k === 'sound' || k === 'gear' || k === 'rules') return;
         if (k === 'leave') { M.hooks.onExit(); return; }
         if (k === 'ladder') { DW.sfx.play('ui_click'); DW.ui.showLadder(M.st && M.st.madaq.cat, null, M.el); return; }
         if (k === 'debts') {

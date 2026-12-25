@@ -45,14 +45,16 @@
   var curApi = null;
   function stopMatch() { if (cur) { curApi.stop(cur); cur = null; } }
   function home() { stopMatch(); show('home'); }
-  function startBaloot() {
+  function startBaloot(test) { // test: browser tests only ({scores, auto})
+    test = test && test.auto != null ? test : undefined; // a click event is not a test
     stopMatch(); show('table'); curApi = DW.balootTable;
-    cur = DW.balootTable.start(document.getElementById('table'), {}, { onExit: home, onAgain: startBaloot });
+    cur = DW.balootTable.start(document.getElementById('table'), { test: test }, { onExit: home, onAgain: function () { startBaloot(test); } });
   }
-  function startHand() {
+  function startHand(test) { // test: browser tests only ({last, auto})
+    test = test && test.auto != null ? test : undefined;
     stopMatch(); show('table'); curApi = DW.handTable;
     cur = DW.handTable.start(document.getElementById('table'), { players: hopts.partners ? 4 : hopts.players, partners: hopts.partners,
-      firstDown: hopts.firstDown, rounds: hopts.rounds }, { onExit: home, onAgain: startHand });
+      firstDown: hopts.firstDown, rounds: hopts.rounds, test: test }, { onExit: home, onAgain: function () { startHand(test); } });
   }
   function startLiar(test) {
     stopMatch(); show('table'); curApi = DW.liarTable;
@@ -62,10 +64,11 @@
     stopMatch(); show('table'); curApi = DW.madaqishTable;
     cur = DW.madaqishTable.start(document.getElementById('table'), { players: mopts.players, target: mopts.target, test: test }, { onExit: home, onAgain: function () { startMadaq(test); } });
   }
-  function startMatch() {
+  function startMatch(test) { // test: browser tests only ({scores, auto})
+    test = test && test.auto != null ? test : undefined;
     stopMatch(); show('table'); curApi = DW.koutTable;
-    cur = DW.koutTable.start(document.getElementById('table'), { players: opts.players, target: opts.target },
-      { onExit: home, onAgain: startMatch });
+    cur = DW.koutTable.start(document.getElementById('table'), { players: opts.players, target: opts.target, test: test },
+      { onExit: home, onAgain: function () { startMatch(test); } });
   }
   function syncSetup() {
     [].forEach.call(document.querySelectorAll('.seg[data-opt] button'), function (b) {
@@ -81,8 +84,9 @@
       b.title = DW.sfx.muted ? 'الصوت مكتوم' : 'الصوت';
     });
   }
-  var pop = document.getElementById('settings'), vol = document.getElementById('vol'), mute = document.getElementById('mute');
-  function syncPop() { vol.value = Math.round(DW.sfx.volume * 100); mute.checked = DW.sfx.muted; }
+  var pop = document.getElementById('settings'), vol = document.getElementById('vol'), mute = document.getElementById('mute'), vib = document.getElementById('vib');
+  function syncPop() { vol.value = Math.round(DW.sfx.volume * 100); mute.checked = DW.sfx.muted; vib.checked = DW.sfx.vibrate; }
+  vib.addEventListener('change', function () { DW.sfx.setVibrate(vib.checked); });
   vol.addEventListener('input', function () { DW.sfx.setVolume(vol.value / 100); if (DW.sfx.muted) { DW.sfx.setMuted(false); syncPop(); decorate(); } });
   vol.addEventListener('change', function () { DW.sfx.play('card_play'); });
   mute.addEventListener('change', function () { DW.sfx.setMuted(mute.checked); decorate(); });
@@ -91,6 +95,12 @@
     if (e.target.closest(SOUND)) { DW.sfx.setMuted(!DW.sfx.muted); decorate(); syncPop(); DW.sfx.play('ui_click'); return; }
     if (e.target.closest(GEAR)) { syncPop(); pop.classList.toggle('on'); DW.sfx.play('ui_click'); return; }
     if (!e.target.closest('#settings')) pop.classList.remove('on');
+    // «كيف تلعب؟»: the table bar's button (rules of the game on the table) and the «مع البوتات / مع ربعك» picker's (the picked game)
+    if (e.target.closest('[data-act="rules"]')) { DW.sfx.play('ui_click'); DW.ui.showRules((DW.ui.state && DW.ui.state.kind) || 'kout', document.getElementById('table')); return; }
+    if (e.target.closest('#modepick [data-mp="rules"]')) {
+      var mp = document.getElementById('modepick'), g = mp.dataset.game; mp.classList.remove('on'); DW.sfx.play('ui_click');
+      DW.ui.showRules(g === 'madaqish' ? 'madaq' : g, document.getElementById('home')); return;
+    }
     if (e.target.closest('[data-app="baloot"]')) { DW.sfx.play('ui_click'); startBaloot(); return; }
     var go = e.target.closest('[data-go]');
     if (go) { DW.sfx.play('ui_click'); var to = go.getAttribute('data-go'); if (to === 'home') home(); else { syncSetup(); show(to); } return; }
@@ -150,5 +160,5 @@
     }, { liar: true, madaq: true });
   }
   DW.app = { decorate: decorate, current: function () { return cur; }, home: home, start: startMatch, local: local, show: show,
-    startLiar: startLiar, startMadaq: startMadaq }; // the test hooks reach the tables through these (opts.test)
+    startLiar: startLiar, startMadaq: startMadaq, startBaloot: startBaloot, startHand: startHand }; // the test hooks reach the tables through these (opts.test)
 })(window);

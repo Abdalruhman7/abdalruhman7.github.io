@@ -108,3 +108,122 @@
 /* the room's clips */
 .clipsbar{text-align:center;margin:0 0 14px}
 #clips .notice{margin:0 0 16px}
+
+/* ---------------------------------------------------------------- 1.9 (2026-12-25): same look, richer and TV-sized */
+#lobby.screen{max-width:1320px}
+#pick.screen{max-width:1500px}
+#studio.screen{max-width:1640px}
+/* lobby: the code is a cinema ticket beside the seats (one column on phones, ticket first) */
+.lobby{grid-template-columns:minmax(300px,400px) minmax(0,1fr);align-items:start}
+.lobby .lobby-one{max-width:none;margin:0}
+.invite{position:relative;display:grid;justify-items:center;gap:12px;text-align:center;padding:34px 22px 26px;overflow:hidden;
+  background:linear-gradient(180deg,#2a1230,#1a0c1c);box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.invite::before,.invite::after{content:"";position:absolute;left:14px;right:14px;height:10px;opacity:.5;
+  background:radial-gradient(circle at 7px 5px,var(--ink) 3.2px,transparent 3.8px) 0 0/18px 10px repeat-x}
+.invite::before{top:9px}.invite::after{bottom:9px}
+.invite .lbl{color:var(--muted);font-weight:800;font-size:15px}
+.invite .code{font-size:clamp(46px,6vw,78px);letter-spacing:.16em;padding:4px 18px 4px calc(18px - .16em);box-shadow:0 0 0 6px rgba(255,207,74,.07),0 10px 30px rgba(0,0,0,.4)}
+.inv-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.inv-btns .btn{padding:10px 16px;font-size:16px}
+.invite .notice{margin:2px 0 0;font-size:14px;line-height:1.6}
+.seat.new{animation:seatIn .45s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes seatIn{from{transform:scale(.6) translateY(10px);opacity:0}}
+.seat:not(.empty){background:linear-gradient(180deg,#2a1430,var(--ink2))}
+/* scene picker: one bar on top with search, sections and player count */
+.pickbar{position:sticky;top:8px;z-index:6;display:grid;gap:10px;margin:0 0 10px;padding:12px;border-radius:22px;
+  background:rgba(31,16,34,.96);border:2px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.pickbar .search{padding:8px 14px}
+.pickbar .search .ico{font-size:18px}
+.pickbar .search input{font-size:18px;min-width:0}
+.pickbar .search input::-webkit-search-cancel-button{filter:invert(1) opacity(.6)}
+.pickbar .found{color:var(--sun);font-weight:900;font-size:14px;white-space:nowrap}
+.scenes .chips{margin:0}
+.pickbar .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.pickbar .chips::-webkit-scrollbar{display:none}
+.scenes .chips button{white-space:nowrap;transition:background .15s,border-color .15s,transform .1s}
+.scenes .chips button:active{transform:scale(.95)}
+.scenes .chips.pcount button.fit{border-color:var(--sun)}
+.scenes .chips.pcount button.fit::after{content:"عددكم";margin-inline-start:6px;font-size:11px;font-weight:900;color:var(--sun)}
+.scenes .chips.pcount button.on.fit::after{color:#7a1a2a}
+.scenes .group{margin-top:12px}
+.scene .done{display:none;position:absolute;top:10px;inset-inline-end:10px;background:var(--mint);color:#0d2a1d;font-weight:900;font-size:13px;padding:3px 10px;border-radius:999px;z-index:1}
+.scene.played .done{display:block}
+.scene.played img{filter:saturate(.55) brightness(.8)}
+.scene img{transition:transform .3s ease}
+.scene:hover img{transform:scale(1.04)}
+.scenes .empty{text-align:center;color:var(--muted);font-weight:800;padding:40px 10px}
+/* stars board: votes for the best dub, all session */
+.stars{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;margin:0 0 18px;padding:14px 18px;border-color:rgba(255,207,74,.45);background:linear-gradient(180deg,#2c1826,#1d0e1d)}
+.stars h3{font-size:22px;margin:0}
+.starlist{display:flex;flex-wrap:wrap;gap:10px}
+.starrow{display:flex;align-items:center;gap:8px;background:var(--ink);border:2px solid var(--line);border-radius:999px;padding:4px 14px 4px 6px;animation:seatIn .4s cubic-bezier(.3,1.6,.5,1) both}
+.starrow .av{width:34px;height:34px;font-size:18px;margin:0}
+.starrow b{font-weight:900}
+.starrow span{color:var(--sun);font-family:var(--display);font-size:20px}
+.starrow.lead{border-color:var(--sun);box-shadow:0 0 18px rgba(255,207,74,.25)}
+/* studio: votes after the scene played */
+.castrow{transition:background .2s,box-shadow .2s}
+.castrow .vote{background:var(--sun);color:#1a0d10;border-radius:999px;padding:6px 12px;font-weight:900;font-size:14px;box-shadow:0 3px 0 #a3122f;white-space:nowrap}
+.castrow .vote:active{transform:translateY(2px);box-shadow:0 1px 0 #a3122f}
+.castrow .stars-n{color:var(--sun);font-family:var(--display);font-size:20px;white-space:nowrap}
+.castrow.voted{background:rgba(255,207,74,.14);box-shadow:inset 0 0 0 2px var(--sun)}
+.you .role{animation:in .35s ease}
+.screenbox{box-shadow:0 20px 60px rgba(0,0,0,.5),0 0 0 1px rgba(255,207,74,.06)}
+/* the script before recording: read your lines at your own pace */
+.script.free{overflow-y:auto;-webkit-mask-image:none;mask-image:none;padding:10px 16px}
+.script.free .track{transform:none!important}
+.script.free p{color:var(--cream);opacity:.85}
+@media (min-width:901px){.studio{grid-template-columns:minmax(0,1fr) 340px}}
+.confetti{pointer-events:none}
+@media (max-width:860px){
+  .lobby{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:600px){
+  .screen{padding:18px 14px 32px}
+  .seats{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .seat{padding:12px 4px 10px;border-radius:16px}
+  .seat.empty{min-height:92px;font-size:13px}
+  .seat .av{width:44px;height:44px;font-size:24px;margin-bottom:6px}
+  .seat .nm{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .seat .st{font-size:11px}
+  .seat .kick{top:3px;left:5px;font-size:11px}
+  .crown{font-size:18px;top:-10px}
+  .invite{padding:28px 14px 22px}
+  .lobby-one{padding:16px}
+  .scenes .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .scene{border-radius:14px;padding-bottom:9px}
+  .scene b{font-size:15px;padding:0 9px;line-height:1.35}
+  .scene .film{font-size:11.5px;padding:0 9px}
+  .scene .meta{font-size:11.5px;padding:0 9px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .scene .players{top:6px;inset-inline-start:6px;font-size:11.5px;padding:2px 8px}
+  .scene .done{top:6px;inset-inline-end:6px;font-size:11px;padding:2px 8px}
+  .scene img{margin-bottom:6px}
+  .scenes .group{font-size:21px}
+  .pickbar .search input{font-size:16px}
+  .pickbar{padding:10px;border-radius:18px}
+  .scenes .chips button{padding:5px 12px;font-size:14px}
+  .role{font-size:34px}
+}
+/* phones: the home grid sized itself to the unwrapped tagline (layout 487px wide on a 390px phone) */
+.home{grid-template-columns:minmax(0,1fr)}
+.tag{text-wrap:balance}
+@media (max-width:600px){.tag{font-size:19px}.how div{width:auto;flex:1 1 150px}}
+.field input{min-width:0;width:100%}
+.join{grid-template-columns:minmax(0,1fr)}
+.row2{grid-template-columns:minmax(0,1fr) auto}
+.pickbar{grid-template-columns:minmax(0,1fr)}
+.toast{max-width:92vw;text-align:center;white-space:normal}
+@media (max-width:600px){.toast{font-size:28px;top:70px}}
+.side.voting>.card:nth-child(2){order:-1;border-color:rgba(255,207,74,.55);animation:in .35s ease}
+.clap{display:inline-block} /* its wobble widened a 390px phone page to 398 */
+/* the star announcement: one plate on a dark backdrop (the vote card under it stays hidden until it settles) */
+.banner.star{background:rgba(12,6,14,.9)}
+.banner.star>div{background:linear-gradient(180deg,#2c1826,#1d0e1d);border:3px solid var(--sun);border-radius:28px;padding:16px 36px 20px;
+  box-shadow:0 0 0 8px rgba(255,207,74,.08),0 24px 60px rgba(0,0,0,.6);max-width:90vw;text-align:center}
+.banner.star small{font-family:var(--display);font-weight:400;font-size:clamp(38px,8vw,72px);color:var(--cream);margin-top:4px}
+.banner .confetti{z-index:0}
+.banner.star>div{position:relative;z-index:1}
+.banner.star.show{transition:none} /* the dark backdrop is there at once (nothing shows through), it still fades out */
+.banner.star>div{font-size:clamp(34px,9vw,84px);white-space:nowrap}
+.banner.star small{white-space:normal;font-size:clamp(30px,7.5vw,64px)}
+.banner.star:not(.show)>div{opacity:0;transition:opacity .12s} /* plate goes first, then the backdrop: the plate never fades over the card text */

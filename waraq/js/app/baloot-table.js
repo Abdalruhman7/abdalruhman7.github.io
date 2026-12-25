@@ -448,6 +448,7 @@
           kaboot: ev.kabout >= 0 ? ev.kabout : null,
           rows: { abnat: ev.raw, qayd: ev.conv || dash, projects: pj, baloot: bl, points: ev.points },
           totals: ev.scores, target: K.TARGET, hands: hands, accuseLeft: M.G.settled ? 0 : ACCUSE_S };
+        tally(M, ev.team, ev.winner === ev.team, ev.kabout, ev.points);
         U.scores = ev.scores.slice(); U.trick = []; U.best = null; U.shown = null; render(M);
         log(M, 'نهاية الجولة: لنا +' + ev.points[0] + '، لهم +' + ev.points[1]);
         DW.sfx.play(ev.points[0] > 0 ? 'win_round' : 'lose_round');
@@ -458,11 +459,26 @@
       case 'game-over':
         DW.sfx.play(ev.winner === 0 ? 'win_round' : 'lose_round', 200);
         return new Promise(function (res) {
-          DW.ui.showMatchOver({ winner: ev.winner, totals: ev.scores, target: K.TARGET },
+          DW.ui.showMatchOver({ winner: ev.winner, totals: ev.scores, target: K.TARGET, stats: statRows(M), series: series(M, ev.winner) },
             function () { res(); M.hooks.onAgain(); }, function () { res(); M.hooks.onExit(); });
         });
     }
     return null;
+  }
+
+  // End-of-match numbers: what this screen saw (online: since it joined). team 0 = mine. kabout = the team that took all 8, or -1.
+  function tally(M, team, made, kabout, pts) {
+    var t = M.tally = M.tally || { won: [0, 0], made: [0, 0], broke: [0, 0], kaboot: [0, 0] };
+    t[made ? 'made' : 'broke'][team]++; if (kabout === 0 || kabout === 1) t.kaboot[kabout]++;
+    if (pts[0] !== pts[1]) t.won[pts[0] > pts[1] ? 0 : 1]++;
+  }
+  function statRows(M) {
+    var t = M.tally; if (!t) return null;
+    return [['جولات كسبوها', t.won[0], t.won[1]], ['شراء نجح', t.made[0], t.made[1]], ['شراء خسر', t.broke[0], t.broke[1]], ['كبوت', t.kaboot[0], t.kaboot[1]]];
+  }
+  function series(M, winner) {
+    var names = [0, 1, 2, 3].map(function (s) { return s === 0 ? 'me' : name(s); });
+    return DW.ui.series('baloot', names, [{ label: 'لنا', seats: [0, 2], mine: true }, { label: 'لهم', seats: [1, 3] }], winner);
   }
 
   function act(M, seat, mv) { // true when the engine took the move
@@ -512,7 +528,7 @@
     if (G.phase === 'review') { M.U.turn = -1; M.thinking = -1; render(M); return; }
     M.U.turn = seat;
     M.deadline = Date.now() + (seat === 0 ? TURN_S : BOT_TURN_S) * 1000;
-    if (seat !== 0) {
+    if (seat !== 0 || M.auto) { // M.auto: browser tests play my seat too
       M.thinking = seat; render(M);
       if (M.net) return;
       var wait = G.phase === 'play' ? ms('botPlay') + Math.random() * 300 + (M.U.trick.length ? 0 : ms('botFirst'))
@@ -557,7 +573,7 @@
       var a = e.target.closest('[data-act]');
       if (a) {
         var k = a.getAttribute('data-act');
-        if (k === 'sound' || k === 'gear') return; // app.js handles these
+        if (k === 'sound' || k === 'gear' || k === 'rules') return; // app.js handles these
         if (k === 'leave') { M.hooks.onExit(); return; }
         if (k === 'accuse') { openAccuse(M); return; }
         if (k === 'projects') { if (canDeclare(M)) openProjects(M); return; }
@@ -607,6 +623,7 @@
         chat: { open: false, unread: 0, msgs: [] }, thinking: -1, busy: true, dead: false, timer: 0, deadline: 0,
         caught: {}, botCall: 0, wantNext: false, chain: [], declare: null };
       last = M; NM = NAMES.slice(); if (DW.player) NM[0] = DW.player.name(); // seat 0 = the player's own name
+      if (opts.test) { if (opts.test.scores) M.G.scores = opts.test.scores.slice(); M.auto = !!opts.test.auto; } // browser tests only
       DW.ui.hide();
       if (DW.preloadCards) DW.preloadCards();
       bindInput(M);

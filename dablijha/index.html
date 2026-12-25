@@ -7,7 +7,7 @@
 <title>دبلجها!</title>
 <link rel="stylesheet" href="css/fonts.css?v=1.0.0">
 <link rel="stylesheet" href="css/style.css?v=1.2.2">
-<link rel="stylesheet" href="css/dub.css?v=1.6.0">
+<link rel="stylesheet" href="css/dub.css?v=1.9.0">
 </head>
 <body>
 <div class="stage"><div class="beam a"></div><div class="beam b"></div><div class="dots"></div></div>
@@ -40,16 +40,22 @@
 <section class="screen" id="lobby">
   <div class="top">
     <div class="logo sm">دبلجها<span class="bang">!</span></div>
-    <div class="code-box"><span style="color:var(--muted);font-weight:700">كود الروم</span><div class="code" id="roomCode">-----</div><button class="btn ghost" id="copy" style="padding:10px 16px;font-size:16px">نسخ</button></div>
   </div>
-  <div class="card lobby-one">
-    <h3 id="pCount">اللاعبين</h3>
-    <div class="seats" id="seats"></div>
-    <p class="notice">ارسل الكود لربعك، يدشون من «ادخل الروم». كل واحد يحتاج مايك.</p>
-    <button class="btn sun" style="width:100%;margin-top:14px" id="start">يلا نبدأ</button>
-    <p class="hint" id="startHint"></p>
-    <button class="btn ghost toclips" style="width:100%" hidden></button>
-    <div class="err" id="lobbyErr" role="alert"></div>
+  <div class="lobby">
+    <div class="card invite">
+      <span class="lbl">كود الروم</span>
+      <div class="code" id="roomCode">-----</div>
+      <div class="inv-btns"><button class="btn ghost" id="copy">نسخ الكود</button><button class="btn ghost" id="invite">🔗 رابط الدعوة</button></div>
+      <p class="notice">ارسل الكود أو الرابط لربعك، يدشون من «ادخل الروم». كل واحد يحتاج مايك.</p>
+    </div>
+    <div class="card lobby-one">
+      <h3 id="pCount">اللاعبين</h3>
+      <div class="seats" id="seats"></div>
+      <button class="btn sun" style="width:100%;margin-top:16px" id="start">يلا نبدأ</button>
+      <p class="hint" id="startHint"></p>
+      <button class="btn ghost toclips" style="width:100%" hidden></button>
+      <div class="err" id="lobbyErr" role="alert"></div>
+    </div>
   </div>
   <p style="text-align:center"><button class="leave" id="leaveLobby">اطلع من الروم</button></p>
 </section>
@@ -61,6 +67,7 @@
     <div class="code-box"><span style="color:var(--muted);font-weight:700">الكود</span><div class="code sm" id="roomCode2">-----</div></div>
   </div>
   <p class="clipsbar"><button class="btn ghost toclips" hidden></button></p>
+  <div class="card stars" id="stars" hidden></div>
   <div id="pickHost">
     <h3>اختار المشهد</h3>
     <div class="scenes" id="scenes"></div>
@@ -126,7 +133,7 @@
         <p class="hint" id="studioHint"></p>
       </div>
       <div class="card">
-        <h3>الأدوار</h3>
+        <h3 id="castTitle">الأدوار</h3>
         <div id="castList"></div>
       </div>
       <div class="reacts" id="reacts">
@@ -146,12 +153,13 @@
 <script src="js/core/engine-api.js?v=1.0.0"></script>
 <script src="js/net/crypto.js?v=1.0.0"></script>
 <script src="js/net/room.js?v=1.6.0"></script>
-<script src="js/scenes.js?v=1.8.0"></script>
+<script src="js/scenes.js?v=1.9.0"></script>
 <script src="js/lines.js?v=1.8.0"></script>
-<script src="js/game.js?v=1.6.0"></script>
+<script src="js/game.js?v=1.9.0"></script>
 <script src="js/clips.js?v=1.6.0"></script>
 <script src="js/sfx.js?v=1.0.0"></script>
 <script src="js/dub.js?v=1.6.0"></script>
-<script src="js/app.js?v=1.8.0"></script>
+<script src="js/app.js?v=1.9.0"></script>
+<script src="../assets/fullscreen.js"></script>
 </body>
 </html>

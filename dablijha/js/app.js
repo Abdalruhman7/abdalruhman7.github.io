@@ -30,10 +30,18 @@
     var t = $('#toast'); t.textContent = msg; t.classList.toggle('bad', !!bad); t.classList.add('show');
     clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('show'); }, 1600);
   }
-  function banner(big, small) {
+  function banner(big, small, ms, cls) {
     var b = $('#banner'), d = b.firstElementChild; d.textContent = big;
     if (small) d.appendChild(el('small', null, small));
-    b.classList.add('show'); clearTimeout(b._h); b._h = setTimeout(function () { b.classList.remove('show'); }, 1600);
+    b.classList.toggle('star', cls === 'star'); // the star gets its own plate on a dark backdrop: nothing under it shows through
+    b.classList.add('show'); clearTimeout(b._h); b._h = setTimeout(function () { b.classList.remove('show'); }, ms || 1600);
+  }
+  function confetti() {
+    for (var i = 0; i < 46; i++) {
+      var c = el('i', 'confetti'); c.style.left = Math.random() * 96 + 'vw'; c.style.background = COLORS[i % COLORS.length];
+      c.style.animationDuration = 1.8 + Math.random() * 1.6 + 's'; c.style.animationDelay = Math.random() * .4 + 's';
+      $('#banner').appendChild(c); setTimeout(c.remove.bind(c), 4200); // an <i> under the plate (the banner styles its divs as text), gone with the banner
+    }
   }
   function busy(btn, on, text) { if (on) { btn._t = btn.textContent; btn.textContent = text; } else if (btn._t) btn.textContent = btn._t; btn.disabled = on; }
   function myName() { return $('#name').value.trim().slice(0, 16); }
@@ -92,7 +100,7 @@
     drawKnocks.last = seen;
   }
   function attach(r) {
-    room = r; lobby = null; st = null; gid = -1; roundKey = ''; arch = null; pending = {};
+    room = r; lobby = null; st = null; gid = -1; roundKey = ''; arch = null; pending = {}; played = {};
     Object.keys(voices).forEach(function (k) { delete voices[k]; }); // names repeat from room to room
     $('#resume').hidden = true;
     r.on('lobby', onLobby); r.on('snapshot', onSnap); r.on('error', onErr); r.on('blob', onBlob); r.on('chat', onChat);
@@ -136,7 +144,7 @@
     $('#pCount').textContent = 'اللاعبين (' + ps.length + ' من 8)';
     box.textContent = '';
     ps.forEach(function (p, i) {
-      var s = el('div', 'seat');
+      var s = el('div', 'seat' + (!prev || !people(prev).some(function (q) { return q.pid === p.pid; }) ? ' new' : ''));
       if (p.pid === l.hostPid) s.appendChild(el('span', 'crown', '👑'));
       s.appendChild(avatar(p.name, i));
       s.appendChild(el('div', 'nm', p.name + (p.pid === room.pid ? ' (أنت)' : '')));
@@ -159,45 +167,80 @@
     var c = $('#roomCode').textContent;
     (navigator.clipboard ? navigator.clipboard.writeText(c) : Promise.reject()).then(function () { toast('انسخ الكود'); }, function () { toast(c); });
   };
+  // 1.9: the invite link opens the game with the code filled in (?room=); phones get the share sheet
+  $('#invite').onclick = function () {
+    var c = $('#roomCode').textContent, url = location.origin + location.pathname + '?room=' + c;
+    if (navigator.share && matchMedia('(pointer:coarse)').matches)
+      return navigator.share({ title: 'دبلجها!', text: 'تعال دبلج معنا! كود الروم ' + c, url: url }).catch(function () { });
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { toast('انسخ الرابط'); }, function () { toast(url); });
+  };
   function getMicEarly() { dub.getMic().catch(function () { }); } // ask for the mic on a click, not in the middle of a take
 
   // ---------------------------------------------------------------- pick a scene
+  // 1.9 picker: search + section + player-count filters in one bar that stays on top; scenes played in this room get a ✓
+  var played = {}, SHORT = { mv: '🦸 مارفل', ar: '🎨 كرتون مصري', fus: '🧽 بالفصحى', en: '🎬 أجنبي' };
+  function markPlayed() { $('#scenes').querySelectorAll('.scene').forEach(function (c) { c.classList.toggle('played', !!played[c.dataset.id]); }); }
   function drawScenes() {
-    var root = $('#scenes'); if (root.childElementCount) return;
-    // player-count chips: show only the scenes with that many speaking parts
-    var chips = root.appendChild(el('div', 'chips'));
-    ['الكل', 2, 3, 4].forEach(function (n, i) {
-      var b = chips.appendChild(el('button', i ? null : 'on', i ? '👥 ' + n + (n === 4 ? '+' : '') : n));
-      b.type = 'button';
-      b.onclick = function () {
-        chips.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
-        root.querySelectorAll('.scene').forEach(function (c) { var k = +c.dataset.n; c.hidden = !!i && (n === 4 ? k < 4 : k !== n); });
-        root.querySelectorAll('.grid').forEach(function (g) { var any = !!g.querySelector('.scene:not([hidden])'); g.hidden = !any; g.previousElementSibling.hidden = !any; });
-      };
-    });
+    var root = $('#scenes'); if (root.childElementCount) { fitChip(); return markPlayed(); }
+    var f = { n: 0, sec: '', q: '' };
+    var bar = root.appendChild(el('div', 'pickbar'));
+    var search = bar.appendChild(el('label', 'field search'));
+    search.appendChild(el('span', 'ico', '🔍'));
+    var q = search.appendChild(el('input')); q.type = 'search'; q.autocomplete = 'off'; q.maxLength = 40;
+    q.placeholder = 'دوّر على مشهد أو شخصية'; q.setAttribute('aria-label', 'دوّر على مشهد');
+    var found = search.appendChild(el('span', 'found'));
+    q.addEventListener('input', function () { f.q = q.value; apply(); });
+    function chipRow(cls, items, key) {
+      var row = bar.appendChild(el('div', 'chips ' + cls));
+      items.forEach(function (it, i) {
+        var b = row.appendChild(el('button', i ? null : 'on', it.label)); b.type = 'button'; b.dataset.v = it.v;
+        b.onclick = function () { row.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); f[key] = it.v; apply(); };
+      });
+      return row;
+    }
+    chipRow('secs', [{ v: '', label: 'كل الأقسام' }].concat(DB.scenes.groups.map(function (g) { return { v: g.sec, label: SHORT[g.sec] || g.name }; })), 'sec');
+    chipRow('pcount', [{ v: 0, label: 'أي عدد' }, { v: 2, label: '👥 2' }, { v: 3, label: '👥 3' }, { v: 4, label: '👥 4+' }], 'n');
     DB.scenes.groups.forEach(function (g) {
-    var h = root.appendChild(el('h4', 'group', g.name));
-    var box = root.appendChild(el('div', 'grid'));
-    // 🎲 a random scene of this section, among those the player-count chip shows (owner 2026-12-14)
-    var dice = h.appendChild(el('button', 'dice', '🎲 عشوائي')); dice.type = 'button';
-    dice.onclick = function () {
-      var last = st && st.scene ? st.scene.id : '', all = [].slice.call(box.querySelectorAll('.scene:not([hidden])'));
-      var pool = all.filter(function (c) { return c.dataset.id !== last; });
-      if (!pool.length) pool = all;
-      if (pool.length) pool[Math.floor(Math.random() * pool.length)].click();
-    };
-    DB.scenes.list.filter(function (s) { return (s.sec || s.lang) === g.sec; }).forEach(function (s) {
-      var c = el('button', 'scene'); c.dataset.n = s.roles.length; c.dataset.id = s.id;
-      c.appendChild(el('span', 'players', '👥 ' + s.roles.length + ' لاعبين'));
-      var img = el('img'); img.src = 'https://i.ytimg.com/vi/' + s.yt + '/mqdefault.jpg'; img.alt = ''; img.loading = 'lazy';
-      c.appendChild(img);
-      c.appendChild(el('b', null, s.title));
-      c.appendChild(el('span', 'film', s.film + ' (' + s.year + ')'));
-      c.appendChild(el('span', 'meta', '🎭 ' + s.roles.join('، ') + ' · ' + Math.round(s.b - s.a) + ' ث'));
-      c.onclick = function () { if (st) room.sendMove({ t: 'scene', s: { id: s.id } }); };
-      box.appendChild(c);
+      var h = root.appendChild(el('h4', 'group', g.name));
+      var box = root.appendChild(el('div', 'grid'));
+      // 🎲 a random scene of this section, among those the filters show (owner 2026-12-14)
+      var dice = h.appendChild(el('button', 'dice', '🎲 عشوائي')); dice.type = 'button';
+      dice.onclick = function () {
+        var last = st && st.scene ? st.scene.id : '', all = [].slice.call(box.querySelectorAll('.scene:not([hidden])'));
+        var pool = all.filter(function (c) { return c.dataset.id !== last && !played[c.dataset.id]; });
+        if (!pool.length) pool = all.filter(function (c) { return c.dataset.id !== last; });
+        if (!pool.length) pool = all;
+        if (pool.length) pool[Math.floor(Math.random() * pool.length)].click();
+      };
+      DB.scenes.list.filter(function (s) { return (s.sec || s.lang) === g.sec; }).forEach(function (s) {
+        var c = el('button', 'scene'); c.dataset.n = s.roles.length; c.dataset.id = s.id;
+        c.appendChild(el('span', 'players', '👥 ' + s.roles.length));
+        c.appendChild(el('span', 'done', '✓ لعبتوه'));
+        var img = el('img'); img.src = 'https://i.ytimg.com/vi/' + s.yt + '/mqdefault.jpg'; img.alt = ''; img.loading = 'lazy';
+        c.appendChild(img);
+        c.appendChild(el('b', null, s.title));
+        c.appendChild(el('span', 'film', s.film + ' (' + s.year + ')'));
+        c.appendChild(el('span', 'meta', '🎭 ' + s.roles.join('، ') + ' · ' + Math.round(s.b - s.a) + ' ث'));
+        c.onclick = function () { if (st) room.sendMove({ t: 'scene', s: { id: s.id } }); };
+        box.appendChild(c);
+      });
     });
-    });
+    var empty = root.appendChild(el('p', 'empty', 'ما لقينا مشهد بهالبحث. جرّب كلمة ثانية أو «كل الأقسام».'));
+    function apply() {
+      var n = 0;
+      root.querySelectorAll('.scene').forEach(function (c) {
+        var s = DB.scenes.byId[c.dataset.id], k = s.roles.length;
+        var ok = (!f.n || (f.n === 4 ? k >= 4 : k === f.n)) && (!f.sec || (s.sec || s.lang) === f.sec) && DB.scenes.match(s, f.q);
+        c.hidden = !ok; if (ok) n++;
+      });
+      root.querySelectorAll('.grid').forEach(function (g) { var any = !!g.querySelector('.scene:not([hidden])'); g.hidden = !any; g.previousElementSibling.hidden = !any; });
+      found.textContent = n + ' مشهد'; empty.hidden = n > 0;
+    }
+    apply(); fitChip(); markPlayed();
+  }
+  function fitChip() { // a small «عددكم» on the chip that fits the players in the room
+    var n = st ? Math.min(4, st.n) : 0;
+    $('#scenes').querySelectorAll('.chips.pcount button').forEach(function (b) { b.classList.toggle('fit', +b.dataset.v === n && n >= 2); });
   }
   function secs(v) {
     v = String(v || '').trim(); if (!v) return NaN;
@@ -226,6 +269,7 @@
     if (s.phase !== 'pick') arch = null; // the game goes on: leave the clips list
     if (key !== roundKey) { roundKey = key; newRound(s); }
     if (s.phase === 'watch') shareClip(s);
+    drawStars(s);
     if (s.phase === 'pick') { if (!arch) { stopMedia(); ui = 'idle'; } drawScenes(); $('#pickHost').hidden = !isHost(); $('#pickWait').hidden = isHost(); if (!arch) show('pick'); }
     else show('studio');
     ev.forEach(function (e) { react(e, s); });
@@ -237,6 +281,7 @@
     stopMedia(); take = null; ui = 'idle'; bufs = null; bufKey = ''; lastPlay = s.plays; watchT = 0;
     $('#bar').style.transform = 'scaleX(0)';
     if (!s.scene) return;
+    if (s.scene.id !== 'custom') played[s.scene.id] = true;
     var me = mySeat(), role = me >= 0 ? s.cast[me] : -1;
     $('#rNow').textContent = s.round; titles(s.scene);
     if (s.phase === 'record') { banner(s.scene.title, role >= 0 ? 'دورك: ' + s.scene.roles[role] : 'تتفرج هالمرة'); LQ.sfx('round'); }
@@ -254,6 +299,24 @@
     if (e.type === 'done' && e.seat !== mySeat()) { toast(nameOf(e.seat) + ' خلّص ✓'); LQ.sfx('got'); }
     if (e.type === 'ready') { banner('الكل خلّص!', 'يلا نتفرج'); LQ.sfx('reveal'); }
     if (e.type === 'pick' || e.type === 'scene') LQ.sfx('flip');
+    if (e.type === 'vote') { if (e.seat !== mySeat()) toast(nameOf(e.seat) + ' صوّت ⭐'); LQ.sfx('got'); }
+    if (e.type === 'star' && e.seats.length) {
+      banner('⭐ نجم المشهد', e.seats.map(nameOf).join(' و '), 2600, 'star'); LQ.sfx('win'); confetti();
+    }
+  }
+  // the session's stars (votes for the best dub), on the scene list for everyone
+  function drawStars(s) {
+    var box = $('#stars'), rows = [];
+    for (var i = 0; i < s.n; i++) if (s.stars && s.stars[i] > 0) rows.push(i);
+    box.hidden = !rows.length; if (!rows.length) return;
+    rows.sort(function (a, b) { return s.stars[b] - s.stars[a]; });
+    box.textContent = ''; box.appendChild(el('h3', null, '🏆 نجوم الدبلجة'));
+    var list = box.appendChild(el('div', 'starlist'));
+    rows.forEach(function (i, k) {
+      var r = list.appendChild(el('div', 'starrow' + (s.stars[i] === s.stars[rows[0]] ? ' lead' : '')));
+      r.appendChild(avatar(nameOf(i), i)); r.appendChild(el('b', null, nameOf(i))); r.appendChild(el('span', null, '⭐ ' + s.stars[i]));
+      r.style.animationDelay = k * 60 + 'ms';
+    });
   }
   function onBlob(b) {
     if (/^c-/.test(b.name)) { var c = DB.clips.read(b.data); if (c) { c.code = room.code; c.key = room.code + '/' + b.name; pending[c.key] = c; } }
@@ -325,7 +388,7 @@
     return (here ? Promise.resolve(voices) : DB.clips.voices(c.key)).then(function (v) { return c.who.map(function (w) { return { data: v && v[w.b], off: w.o }; }); });
   }
   function drawClip(c) {
-    var list = $('#castList'), acts = $('#acts'); list.textContent = ''; acts.textContent = '';
+    var list = $('#castList'), acts = $('#acts'); list.textContent = ''; acts.textContent = ''; $('#castTitle').textContent = 'الأدوار'; $('.side').classList.remove('voting');
     c.who.forEach(function (w, i) {
       var row = list.appendChild(el('div', 'castrow')), t = el('div', 'who');
       row.appendChild(avatar(w.n, i)); t.appendChild(el('b', null, c.scene.roles[w.k])); t.appendChild(el('span', null, w.n)); row.appendChild(t);
@@ -368,6 +431,11 @@
     // who plays whom; while recording the host picks the voices: drag a player onto a character, or tap one then the other
     var list = $('#castList'); list.textContent = '';
     var casting = host && s.phase === 'record';
+    var tal = game.tally(s), myVote = me >= 0 && s.votes ? s.votes[me] : -1;
+    var canVote = s.phase === 'watch' && s.plays > 0 && me >= 0 && myVote < 0 && game.voters(s).indexOf(me) >= 0;
+    var voteDone = s.phase === 'watch' && s.plays > 0 && game.voters(s).every(function (i) { return s.votes && s.votes[i] >= 0; });
+    $('#castTitle').textContent = s.phase === 'watch' && s.plays > 0 ? '⭐ مين أحسن دبلجة؟' : 'الأدوار';
+    $('.side').classList.toggle('voting', canVote); // the vote card comes first while this player still has a vote
     function cast(k, p) { pickSeat = -1; if (p !== s.cast.indexOf(k) || p < 0) room.sendMove({ t: 'cast', r: s.round, k: k, p: p }); drawStudio(); }
     if (casting) {
       var chips = list.appendChild(el('div', 'castchips'));
@@ -390,7 +458,14 @@
       row.appendChild(seat >= 0 ? avatar(nameOf(seat), seat) : el('div', 'av none', '؟'));
       var t = el('div', 'who'); t.appendChild(el('b', null, r)); t.appendChild(el('span', null, seat >= 0 ? nameOf(seat) : 'بدون صوت'));
       row.appendChild(t);
-      if (seat >= 0) row.appendChild(el('span', 'tick' + (s.done[seat] ? ' on' : ''), s.done[seat] ? '✓' : s.phase === 'record' ? '🎙…' : '—'));
+      if (s.phase === 'watch' && seat >= 0 && s.done[seat]) { // 1.9: vote for the best dub once the scene has played
+        if (tal[seat]) row.appendChild(el('span', 'stars-n', '⭐ ' + tal[seat]));
+        if (canVote && seat !== me) (function (p) {
+          var v = row.appendChild(el('button', 'vote', '⭐ صوّت')); v.type = 'button';
+          v.onclick = function () { room.sendMove({ t: 'vote', r: s.round, p: p }); };
+        })(seat);
+        if (myVote === seat) row.classList.add('voted');
+      } else if (seat >= 0) row.appendChild(el('span', 'tick' + (s.done[seat] ? ' on' : ''), s.done[seat] ? '✓' : s.phase === 'record' ? '🎙…' : '—'));
       if (casting && seat >= 0) { var x = row.appendChild(el('button', 'unc', '✕')); x.title = 'بدون صوت'; x.onclick = function (e) { e.stopPropagation(); cast(k, -1); }; }
       list.appendChild(row);
     });
@@ -427,7 +502,10 @@
     } else { // watch
       $('#reacts').hidden = false;
       var w = wanted(s), h = have(s);
-      you.appendChild(el('div', 'role sm', h.length < w.length ? 'يحمّل الأصوات ' + h.length + ' من ' + w.length + '…' : 'الأصوات جاهزة 🎬'));
+      var best = voteDone ? Math.max.apply(null, tal) : 0;
+      if (best) { you.appendChild(el('small', null, '⭐ نجم المشهد')); you.appendChild(el('div', 'role', tal.map(function (c, i) { return c === best ? nameOf(i) : null; }).filter(Boolean).join(' و '))); }
+      else if (s.plays > 0 && ui !== 'watching' && myVote >= 0) you.appendChild(el('div', 'role sm', '✓ صوّتت لـ ' + nameOf(myVote)));
+      else you.appendChild(el('div', 'role sm', h.length < w.length ? 'يحمّل الأصوات ' + h.length + ' من ' + w.length + '…' : 'الأصوات جاهزة 🎬'));
       if (ui === 'watching') btn('⏹ وقف', 'ghost', function () { stopMedia(); ui = 'idle'; drawStudio(); });
       else if (ui === 'saving') { btn('⏹ وقف الحفظ', 'coral', function () { if (media) media.stop(); }); }
       else if (h.length && h.length === w.length) btn('💾 احفظ الفيديو بأصواتنا', 'ghost', function () { saveVideo(s.scene, h.map(function (i) { return { data: voices[blobName(i)], off: s.offs[i] || 0 }; }), clipKey()); });
@@ -455,13 +533,17 @@
   function drawScript(t) {
     scriptT = t;
     var box = $('#script'), id = st && st.scene && st.scene.id, L = id && DB.lines && DB.lines[id];
-    var on = !!L && L.length > 0 && (ui === 'preview' || ui === 'count' || ui === 'rec');
+    var moving = ui === 'preview' || ui === 'count' || ui === 'rec';
+    var free = !moving && !arch && !!st && st.phase === 'record' && ui === 'idle'; // 1.9: before recording the script sits still, to read ahead
+    var on = !!L && L.length > 0 && (moving || free);
     box.hidden = !on; if (!on) return;
     if (scriptFor !== id) {
       scriptFor = id; scriptCur = -2; box.textContent = ''; box.dir = st.scene.lang === 'en' ? 'ltr' : 'rtl';
       var tr = box.appendChild(el('div', 'track'));
       L.forEach(function (l) { tr.appendChild(el('p', null, l[2])); });
     }
+    if (box.classList.contains('free') !== free) { box.classList.toggle('free', free); box.scrollTop = 0; }
+    if (free) { scriptCur = -2; [].forEach.call(box.firstChild.children, function (p) { p.className = ''; }); return; }
     var cur = -1; for (var k = 0; k < L.length; k++) if (L[k][0] <= t + 0.15) cur = k;
     if (cur === scriptCur) return;
     scriptCur = cur;
@@ -528,7 +610,7 @@
     });
   }
   function playAll() {
-    var s = st; stopMedia(); ui = 'watching'; drawStudio();
+    var s = st; stopMedia(); ui = 'watching'; $('#bar').style.transform = 'scaleX(0)'; drawStudio(); // no stale progress from the recording
     var seats = have(s), key = roundKey + ':' + seats.join(',');
     var ready = bufKey === key && bufs ? Promise.resolve(bufs) : dub.voices(seats.map(function (i) { return voices[blobName(i)]; }));
     ready.then(function (b) {

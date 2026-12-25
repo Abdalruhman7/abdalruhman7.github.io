@@ -609,9 +609,10 @@
       tween(90, function (k) { var a = k < .3 ? k / .3 : 1 - (k - .3) / .7; F.opacity = C.opacity = a; g.flash.scale.setScalar(5 + 6 * k); g.light.intensity = 60 * a; F.rotation = k * .3; }, function (k) { return k; })
         .then(function () { F.opacity = C.opacity = 0; g.light.intensity = 0; }),
       tween(520, function (k) {                                               // kick up and back, then settle
+        if (!G) return; // the revolver was closed mid-shot (left the table): same guard as the click/recoil tweens
         var a = k < .12 ? k / .12 : Math.exp(-(k - .12) * 5.5) * Math.cos((k - .12) * 9);
         G.recoil = .3 * a; g.root.position.x = -.14 * Math.max(0, a); G.kickY = .06 * Math.max(0, a);
-      }, function (k) { return k; }).then(function () { G.recoil = 0; G.kickY = 0; g.root.position.x = 0; })
+      }, function (k) { return k; }).then(function () { if (!G) return; G.recoil = 0; G.kickY = 0; g.root.position.x = 0; })
     ]);
   }
   function stepSmoke(now) {
