@@ -55,7 +55,7 @@
   // ---------------------------------------------------------------- home
   $('#name').value = store('db.name') || '';
   $('#name').addEventListener('input', function () { store('db.name', myName()); });
-  function homeErr(e) { $('#homeErr').textContent = ERR[e && (e.message || e.code)] || 'صار خطأ، جرّب مرة ثانية'; }
+  function homeErr(e) { $('.home').classList.remove('bylink'); $('#homeErr').textContent = ERR[e && (e.message || e.code)] || 'صار خطأ، جرّب مرة ثانية'; }
   function needName() { if (myName()) return true; $('#homeErr').textContent = 'اكتب اسمك أول'; $('#name').focus(); return false; }
   $('#create').onclick = function () {
     if (!needName()) return;
@@ -77,8 +77,12 @@
     net.resumeRoom().then(function (r) { if (r) attach(r); else { btn.hidden = true; homeErr({ code: 'closed' }); } }, homeErr)
       .then(function () { busy(btn, false); });
   };
-  var fromLink = /[?&]room=([A-Za-z0-9]{5})/.exec(location.search); // a shared invite link fills the code
-  if (fromLink) $('#code').value = fromLink[1].toUpperCase();
+  // ?room=CODE (the invite link, the launcher's and site's «ادخل بكود الروم»): straight to joining that room
+  var linkCode = net.normalizeCode(new URLSearchParams(location.search).get('room') || '');
+  if (linkCode) {
+    $('#code').value = linkCode; $('.home').classList.add('bylink');
+    if (myName()) join(); else { $('#homeErr').textContent = 'اكتب اسمك وادخل الروم'; $('#name').focus(); }
+  }
 
   // a YouTube ad before the clip: let clicks reach the player so «Skip» works (dub.js calls this)
   dub.onAd = function (on) { $('.shield').hidden = on; $('#adnote').hidden = !on; };
@@ -102,7 +106,7 @@
   function attach(r) {
     room = r; lobby = null; st = null; gid = -1; roundKey = ''; arch = null; pending = {}; played = {};
     Object.keys(voices).forEach(function (k) { delete voices[k]; }); // names repeat from room to room
-    $('#resume').hidden = true;
+    $('#resume').hidden = true; $('.home').classList.remove('bylink');
     r.on('lobby', onLobby); r.on('snapshot', onSnap); r.on('error', onErr); r.on('blob', onBlob); r.on('chat', onChat);
     if (r.isHost) { r.on('knock', drawKnocks); clearInterval(knockT); knockT = setInterval(function () { if (room === r) drawKnocks(r.knocks()); }, 3000); }
     show('lobby'); LQ.sfx('create');

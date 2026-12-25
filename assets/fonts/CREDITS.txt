@@ -1,0 +1,5 @@
+Fonts on the home page (all SIL Open Font License 1.1, https://openfontlicense.org):
+- Alexandria 400/600/800 - Copyright 2022 The Alexandria Project Authors (https://github.com/Gue3bara/Alexandria). Subset to Arabic + Latin, woff2.
+- Noto Kufi Arabic 700 - Copyright 2019-2022 Google LLC. Subset to Arabic + Latin, woff2.
+- Readex Pro 400/600/700 - see OFL-ReadexPro.txt (kept for older pages).
+QR codes: assets/qr.js = QR Code Generator for JavaScript, Copyright (c) 2009 Kazuhiko Arase, MIT licence (same file as darb/qr.js).

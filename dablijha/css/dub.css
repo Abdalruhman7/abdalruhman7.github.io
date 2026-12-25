@@ -211,6 +211,7 @@
 .field input{min-width:0;width:100%}
 .join{grid-template-columns:minmax(0,1fr)}
 .row2{grid-template-columns:minmax(0,1fr) auto}
+.home.bylink #create,.home.bylink #resume,.home.bylink .toclips{display:none} /* opened by ?room=CODE: only the join step */
 .pickbar{grid-template-columns:minmax(0,1fr)}
 .toast{max-width:92vw;text-align:center;white-space:normal}
 @media (max-width:600px){.toast{font-size:28px;top:70px}}

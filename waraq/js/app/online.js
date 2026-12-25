@@ -182,7 +182,7 @@
     });
     room.on('presence', function (p) {
       if (!S || S.room !== room || p.host === undefined) return;
-      if (p.host === false) DW.ui.showWaiting('بانتظار صاحب الغرفة', function () { end(); });
+      if (p.host === false) { if (DW.ui.root) DW.ui.showWaiting('بانتظار صاحب الغرفة', function () { end(); }); } // in the lobby there is no table to cover (threw before 1.4.1)
       else DW.ui.hide('wait');
     });
     room.on('error', function (e) {
@@ -222,7 +222,7 @@
   }
   function openRoom(game) {
     $('#modepick').classList.remove('on');
-    var r = $('#room'); r.dataset.game = game;
+    var r = $('#room'); r.dataset.game = game; r.classList.remove('bylink');
     $('#room .r-game').textContent = GAMES[game].title;
     $('#r-name').value = myName();
     $('#r-kout').hidden = game !== 'kout'; $('#r-hand').hidden = game !== 'hand'; $('#r-liar').hidden = game !== 'liar'; $('#r-madaq').hidden = game !== 'madaqish';
@@ -382,7 +382,17 @@
     if (saved) $('.code', b).textContent = saved.code;
   }
   offerResume();
+  // ?room=CODE (the launcher's and site's «ادخل بكود الروم», shared links): straight to the join step of that room;
+  // a name the player picked joins at once, the automatic «لاعب 123» asks for a name first
+  var linkCode = NET.normalizeCode(new URLSearchParams(location.search).get('room') || '');
   if (/[?&]resume=1/.test(location.search) && NET.savedRoom && NET.savedRoom()) resume();
+  else if (linkCode) {
+    var picked = myName(); if (/^لاعب \d{3}$/.test(picked)) picked = '';
+    $('#room').classList.add('bylink'); $('#room .r-game').textContent = 'ادخل بالكود';
+    $('#r-name').value = picked; $('#r-code').value = linkCode;
+    showScreen('room');
+    if (picked) join(); else { $('#r-name').focus(); say('اكتب اسمك وادخل الغرفة'); }
+  }
   DW.online.session = function () { return S; };
   DW.online.pick = pick; // the «الكذّاب» tile picks a mode first (app.js), then asks bots / friends here
   DW.online.end = end;

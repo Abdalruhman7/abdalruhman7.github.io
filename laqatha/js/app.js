@@ -42,7 +42,7 @@
   // ---------------------------------------------------------------- home
   $('#name').value = store('lq.name') || '';
   $('#name').addEventListener('input', function () { store('lq.name', myName()); });
-  function homeErr(e) { $('#homeErr').textContent = ERR[e && (e.message || e.code)] || (e && e.ar) || 'صار خطأ، جرّب مرة ثانية'; }
+  function homeErr(e) { $('.home').classList.remove('bylink'); $('#homeErr').textContent = ERR[e && (e.message || e.code)] || (e && e.ar) || 'صار خطأ، جرّب مرة ثانية'; }
   function needName() { if (myName()) return true; $('#homeErr').textContent = 'اكتب اسمك أول'; $('#name').focus(); return false; }
   function savedOpts() {
     var o = store('lq.opts') || {};
@@ -72,10 +72,16 @@
     net.resumeRoom().then(function (r) { if (r) attach(r); else { btn.hidden = true; homeErr({ code: 'closed' }); } }, homeErr)
       .then(function () { busy(btn, false); });
   };
+  // ?room=CODE (the launcher's and site's «ادخل بكود الروم», shared links): straight to joining that room
+  var linkCode = net.normalizeCode(new URLSearchParams(location.search).get('room') || '');
+  if (linkCode) {
+    $('#code').value = linkCode; $('.home').classList.add('bylink');
+    if (myName()) join(); else { $('#homeErr').textContent = 'اكتب اسمك وادخل الروم'; $('#name').focus(); }
+  }
 
   function attach(r) {
     room = r; lobby = null; st = null; gid = -1; roundKey = '';
-    $('#resume').hidden = true;
+    $('#resume').hidden = true; $('.home').classList.remove('bylink');
     r.on('lobby', onLobby); r.on('snapshot', onSnap); r.on('error', onErr);
     show('lobby'); LQ.sfx('create');
     if (r.lobby) onLobby(r.lobby);

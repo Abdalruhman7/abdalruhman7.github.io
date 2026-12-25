@@ -1,0 +1,10 @@
+{
+  "top10": { "players": "1+", "minutes": 15, "phone": "none", "tv": true, "room": false },
+  "diwaniya-quiz": { "players": "2+", "minutes": 45, "phone": "none", "tv": true, "room": false },
+  "laqatha": { "players": "2-8", "minutes": 10, "phone": "optional", "tv": true, "room": true },
+  "darb-al-huruf": { "players": "2-60", "minutes": 20, "phone": "needed", "tv": true, "room": true },
+  "dablijha": { "players": "2-8", "minutes": 20, "phone": "optional", "tv": false, "room": true },
+  "diwaniyat-alwaraq": { "players": "1-6", "minutes": 30, "phone": "optional", "tv": false, "room": true },
+  "rank-s": { "players": "1-10", "minutes": 60, "phone": "none", "tv": false, "room": false },
+  "russian-roulette": { "players": "2-8", "minutes": 5, "phone": "none", "tv": true, "room": false }
+}

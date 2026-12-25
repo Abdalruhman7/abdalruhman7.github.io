@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="version" content="1.3.0">
+<meta name="version" content="1.3.1">
 <title>درب الحروف</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Lalezar&display=swap" rel="stylesheet">
@@ -201,7 +201,7 @@ label { display: block; font-weight: 600; margin-bottom: 6px; }
 <script src="sfx.js?v=1.3.0"></script>
 <script>
 // السيرفر: الشاشة تختاره (pickBroker في logic.js) ورقمه يمشي في الروابط ?b= ، والجوالات تقراه من الرابط
-let BI = OLD_BROKER;
+let BI = OLD_BROKER, lookSoon = false; // lookSoon: a typed code (?room=) carries no broker number
 // The screen re-sends its state every BEAT ms. A phone that hears nothing for QUIET ms looks for the room on the other
 // brokers (the screen moves there after MOVE ms offline). One-off times for one public broker going down mid-game.
 const BEAT = 8000, QUIET = 20000, MOVE = 12000;
@@ -456,7 +456,7 @@ const validView = v => Array.isArray(v.teams) && Array.isArray(v.cells) && Array
 // If the screen goes quiet (it beats every BEAT ms) it may have moved broker: ask on all the others at once.
 // Returns { connected, publish } for whatever broker is current.
 function follow(code, onView, onReady, extraTopic, onExtra) {
-  let seen = false, heard = Date.now(), cur, scanning = false;
+  let seen = false, heard = Date.now() - (lookSoon ? QUIET - 6000 : 0), cur, scanning = false; // a typed code: try the other brokers after 6 s, not 20
   const need = c => c.publish(topic(code, 'in'), JSON.stringify({ k: 'need' }));
   const open = () => {
     cur = connect(c => { c.subscribe(extraTopic ? [topic(code, 'state'), extraTopic] : topic(code, 'state'), () => need(c)); onReady?.(c); },
@@ -600,7 +600,7 @@ function player(code) {
   }
   function form() {
     app.innerHTML = `<div class="page"><h1 class="brand">درب الحروف</h1>
-      <div><label for="n">اسمك</label><input id="n" maxlength="18" autocomplete="off" value="${esc(me?.name)}"></div>
+      <div><label for="n">اسمك</label><input id="n" maxlength="18" autocomplete="off" value="${esc(me?.name || store.get('darb-name'))}"></div>
       <div class="err" id="e" role="alert"></div>
       <div class="row"><button class="ta" id="j0">${esc(view.teams[0])}</button><button class="tb" id="j1">${esc(view.teams[1])}</button></div>
       <p class="mute">اختر فريقك عشان تدخل.</p></div>`;
@@ -608,7 +608,7 @@ function player(code) {
       const name = document.getElementById('n').value.trim();
       if (!name) { document.getElementById('e').textContent = 'اكتب اسمك أول'; return; }
       me = { id: me?.id || newId(), name, team };
-      store.set(key, me);
+      store.set(key, me); store.set('darb-name', name); // the next room starts with this name
       editing = false; lastJoin = 0; sendJoin(); draw();
     };
     document.getElementById('j0').onclick = () => pick(0);
@@ -661,8 +661,11 @@ function player(code) {
 
 const params = new URLSearchParams(location.search);
 const valid = c => c && /^[A-Z0-9]{6}$/.test(c) ? c : null;
-const r = valid(params.get('r')), j = valid(params.get('j')), k = params.get('k');
+// ?room=CODE = the launcher's and site's «ادخل بكود الروم»: join as a player, like the phone QR (?r=)
+const typed = valid((params.get('room') || '').replace(/[\s-]/g, '').toUpperCase());
+const r = valid(params.get('r')) || typed, j = valid(params.get('j')), k = params.get('k');
 if (r || j) BI = brokerIndex(params.get('b'));
+if (r && r === typed && !params.has('b')) { BI = 0; lookSoon = true; } // start where the screen looks first (pickBroker order)
 if (j && k && /^[a-z0-9]{16}$/.test(k)) judgePhone(j, k); else if (r) player(r); else screen();
 </script>
 <script src="../assets/fullscreen.js"></script>
